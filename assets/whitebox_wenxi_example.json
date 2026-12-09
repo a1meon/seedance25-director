@@ -1,0 +1,260 @@
+{
+ "_说明": "文戏示例：客厅对峙，30 秒。A(珊瑚色)=沈知微，B(蓝)=陆沉。坐标单位米，x 向画右为正，y 向远离默认正面机位为正。",
+ "fps": 24,
+ "duration": 30,
+ "resolution": [
+  1280,
+  720
+ ],
+ "set": {
+  "floor": [
+   10,
+   8
+  ],
+  "walls": [
+   {
+    "from": [
+     -5,
+     4
+    ],
+    "to": [
+     5,
+     4
+    ]
+   },
+   {
+    "from": [
+     -5,
+     -4
+    ],
+    "to": [
+     -5,
+     4
+    ]
+   }
+  ],
+  "props": [
+   {
+    "type": "sofa",
+    "pos": [
+     0,
+     2.6
+    ],
+    "rot": 0
+   },
+   {
+    "type": "table",
+    "pos": [
+     0,
+     1.2
+    ],
+    "size": [
+     1.2,
+     0.6,
+     0.42
+    ]
+   },
+   {
+    "type": "door",
+    "pos": [
+     3.6,
+     3.95
+    ]
+   }
+  ]
+ },
+ "characters": [
+  {
+   "name": "A",
+   "color": "coral",
+   "height": 1.65
+  },
+  {
+   "name": "B",
+   "color": "blue",
+   "height": 1.82
+  }
+ ],
+ "tracks": {
+  "A": [
+   {
+    "t": 0,
+    "pos": [
+     -0.5,
+     2.45
+    ],
+    "pose": "sit",
+    "face": "cam",
+    "look_at": [
+     0,
+     1.2,
+     0.45
+    ]
+   },
+   {
+    "t": 6,
+    "pose": "sit",
+    "look_at": "B"
+   },
+   {
+    "t": 9,
+    "pose": "sit_lean_in",
+    "blend": 0.8
+   },
+   {
+    "t": 14,
+    "pose": "sit_lean_in"
+   },
+   {
+    "t": 16,
+    "pos": [
+     -0.5,
+     1.9
+    ],
+    "pose": "stand_tense",
+    "blend": 1.2,
+    "face_to": "B",
+    "look_at": "B"
+   },
+   {
+    "t": 21,
+    "pos": [
+     -0.5,
+     1.9
+    ],
+    "pose": "stand_tense"
+   },
+   {
+    "t": 23,
+    "pose": "stand_tense",
+    "blend": 1.0,
+    "face": 15,
+    "turn": 1.2,
+    "look_at": "none"
+   },
+   {
+    "t": 30,
+    "pose": "head_down",
+    "blend": 1.5
+   }
+  ],
+  "B": [
+   {
+    "t": 0,
+    "pos": [
+     3.6,
+     3.4
+    ],
+    "pose": "stand",
+    "face": "cam"
+   },
+   {
+    "t": 2,
+    "pos": [
+     3.6,
+     3.4
+    ],
+    "pose": "stand",
+    "look_at": "A"
+   },
+   {
+    "t": 6,
+    "pos": [
+     1.6,
+     1.6
+    ],
+    "pose": "stand",
+    "face": "move"
+   },
+   {
+    "t": 7,
+    "pose": "stand",
+    "face_to": "A"
+   },
+   {
+    "t": 14,
+    "pose": "hold_item",
+    "blend": 1.0
+   },
+   {
+    "t": 17,
+    "pose": "give",
+    "blend": 0.8
+   },
+   {
+    "t": 21,
+    "pose": "give"
+   },
+   {
+    "t": 24,
+    "pose": "stand",
+    "blend": 1.2
+   },
+   {
+    "t": 30,
+    "pos": [
+     1.9,
+     1.5
+    ],
+    "pose": "stand"
+   }
+  ]
+ },
+ "cameras": [
+  {
+   "start": 0,
+   "end": 6,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ws",
+   "lens": 28,
+   "side": 1,
+   "offset": -15
+  },
+  {
+   "start": 6,
+   "end": 10,
+   "type": "ots",
+   "over": "B",
+   "on": "A",
+   "side": "L",
+   "lens": 50
+  },
+  {
+   "start": 10,
+   "end": 14,
+   "type": "ots",
+   "over": "A",
+   "on": "B",
+   "side": "R",
+   "lens": 50
+  },
+  {
+   "start": 14,
+   "end": 21,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 40,
+   "side": 1
+  },
+  {
+   "start": 21,
+   "end": 30,
+   "type": "single",
+   "on": "A",
+   "size": "ms",
+   "lens": 65,
+   "angle": 10,
+   "to": {
+    "size": "cu"
+   }
+  }
+ ]
+}

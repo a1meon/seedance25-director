@@ -1,0 +1,1516 @@
+{
+ "_说明": "武戏示例：古装客栈大堂，实战快剪（紧景别 + 甩镜），30 秒 29 个机位（前 15 秒 19 镜、后 15 秒 10 镜，可用 --clip 0-15 / --clip 15-30 拆成两段）。A(珊瑚色)=谢危，B(蓝色)=萧烬，A 右手持长刀、B 右手持长剑（白模里都是深灰长条）。坐标单位米，x 向画右为正，y 向远离默认正面机位为正；face 0=面向镜头，90=面向画右。",
+ "fps": 24,
+ "duration": 30,
+ "resolution": [
+  1280,
+  720
+ ],
+ "set": {
+  "floor": [
+   16,
+   12
+  ],
+  "walls": [
+   {
+    "from": [
+     -6,
+     4.2
+    ],
+    "to": [
+     6,
+     4.2
+    ],
+    "height": 3.4
+   },
+   {
+    "from": [
+     -6,
+     -4
+    ],
+    "to": [
+     -6,
+     4.2
+    ],
+    "height": 3.4
+   }
+  ],
+  "props": [
+   {
+    "type": "table",
+    "pos": [
+     0.6,
+     0.8
+    ],
+    "size": [
+     1.0,
+     1.0,
+     0.75
+    ]
+   },
+   {
+    "type": "bench",
+    "pos": [
+     0.6,
+     1.45
+    ],
+    "size": [
+     1.2,
+     0.3,
+     0.45
+    ]
+   },
+   {
+    "type": "table",
+    "pos": [
+     -2.4,
+     2.4
+    ],
+    "size": [
+     1.0,
+     1.0,
+     0.75
+    ]
+   },
+   {
+    "type": "bench",
+    "pos": [
+     2.5,
+     0.0
+    ],
+    "size": [
+     1.2,
+     0.3,
+     0.45
+    ]
+   },
+   {
+    "type": "pillar",
+    "pos": [
+     -1.4,
+     0.2
+    ],
+    "size": [
+     0.18,
+     3.4
+    ]
+   },
+   {
+    "type": "pillar",
+    "pos": [
+     2.6,
+     2.8
+    ],
+    "size": [
+     0.18,
+     3.4
+    ]
+   },
+   {
+    "type": "box",
+    "pos": [
+     3.6,
+     3.5
+    ],
+    "size": [
+     2.4,
+     0.6,
+     1.05
+    ]
+   },
+   {
+    "type": "stairs",
+    "pos": [
+     -4.6,
+     3.0
+    ],
+    "size": [
+     1.4,
+     2.0,
+     1.6
+    ],
+    "steps": 8
+   }
+  ]
+ },
+ "characters": [
+  {
+   "name": "A",
+   "color": "coral",
+   "height": 1.78,
+   "weapon": "sword"
+  },
+  {
+   "name": "B",
+   "color": "blue",
+   "height": 1.8,
+   "weapon": "sword"
+  }
+ ],
+ "tracks": {
+  "A": [
+   {
+    "t": 0,
+    "pos": [
+     -3.6,
+     0.6
+    ],
+    "pose": "sword_low",
+    "face": "move"
+   },
+   {
+    "t": 1.8,
+    "pos": [
+     -0.45,
+     0.72
+    ],
+    "pose": "sword_low",
+    "face": "move"
+   },
+   {
+    "t": 2.15,
+    "pos": [
+     -0.4,
+     0.72
+    ],
+    "pose": "sword_ready",
+    "blend": 0.3,
+    "face_to": "B",
+    "look_at": "B"
+   },
+   {
+    "t": 2.38,
+    "pose": "sword_raise",
+    "blend": 0.2
+   },
+   {
+    "t": 2.6,
+    "pos": [
+     -0.3,
+     0.75
+    ],
+    "pose": "slash_down",
+    "blend": 0.16,
+    "face": 128
+   },
+   {
+    "t": 3.25,
+    "pose": "slash_down"
+   },
+   {
+    "t": 3.45,
+    "pose": "stuck_pull",
+    "blend": 0.18
+   },
+   {
+    "t": 3.6,
+    "pose": "slash_down",
+    "blend": 0.12
+   },
+   {
+    "t": 3.8,
+    "pos": [
+     -0.38,
+     0.7
+    ],
+    "pose": "stuck_pull",
+    "blend": 0.15
+   },
+   {
+    "t": 4.15,
+    "pos": [
+     -0.4,
+     0.7
+    ],
+    "pose": "sword_ready",
+    "blend": 0.25,
+    "face_to": "B"
+   },
+   {
+    "t": 4.3,
+    "pos": [
+     -0.62,
+     0.62
+    ],
+    "pose": "hit_body",
+    "blend": 0.1,
+    "move": "none"
+   },
+   {
+    "t": 4.6,
+    "pos": [
+     -1.14,
+     0.43
+    ],
+    "pose": "stumble_back",
+    "blend": 0.18,
+    "ease": "out",
+    "move": "none"
+   },
+   {
+    "t": 4.72,
+    "pos": [
+     -1.17,
+     0.42
+    ],
+    "pose": "crash_back",
+    "blend": 0.1
+   },
+   {
+    "t": 5.3,
+    "pose": "crash_back"
+   },
+   {
+    "t": 5.5,
+    "pose": "wrist_struggle",
+    "blend": 0.2
+   },
+   {
+    "t": 5.85,
+    "pos": [
+     -1.12,
+     0.45
+    ],
+    "pose": {
+     "base": "wrist_struggle",
+     "spine": [
+      4,
+      6,
+      8
+     ]
+    },
+    "blend": 0.3
+   },
+   {
+    "t": 6.2,
+    "pos": [
+     -1.17,
+     0.42
+    ],
+    "pose": {
+     "base": "wrist_struggle",
+     "spine": [
+      10,
+      -5,
+      -6
+     ]
+    },
+    "blend": 0.3
+   },
+   {
+    "t": 6.42,
+    "pose": {
+     "base": "wrist_struggle",
+     "spine": [
+      -10,
+      0,
+      0
+     ],
+     "head": [
+      -20,
+      0,
+      0
+     ]
+    },
+    "blend": 0.2
+   },
+   {
+    "t": 6.6,
+    "pos": [
+     -1.05,
+     0.48
+    ],
+    "pose": "headbutt",
+    "blend": 0.12
+   },
+   {
+    "t": 7.1,
+    "pos": [
+     -1.1,
+     0.45
+    ],
+    "pose": "stagger",
+    "blend": 0.35
+   },
+   {
+    "t": 8.3,
+    "pos": [
+     -0.82,
+     0.52
+    ],
+    "pose": "sword_ready",
+    "blend": 0.5,
+    "face_to": "B"
+   },
+   {
+    "t": 9.4,
+    "pos": [
+     -0.78,
+     0.55
+    ],
+    "pose": "sword_ready"
+   },
+   {
+    "t": 9.55,
+    "pose": "slash_h_windup",
+    "blend": 0.15
+   },
+   {
+    "t": 9.75,
+    "pos": [
+     -0.66,
+     0.62
+    ],
+    "pose": "slash_h",
+    "blend": 0.14
+   },
+   {
+    "t": 10.05,
+    "pose": "sword_ready",
+    "blend": 0.2
+   },
+   {
+    "t": 10.25,
+    "pos": [
+     -0.82,
+     0.52
+    ],
+    "pose": "hit_head",
+    "blend": 0.1,
+    "move": "none"
+   },
+   {
+    "t": 10.5,
+    "pos": [
+     -0.95,
+     0.45
+    ],
+    "pose": "stagger",
+    "blend": 0.2,
+    "ease": "out"
+   },
+   {
+    "t": 10.88,
+    "pos": [
+     -0.9,
+     0.45
+    ],
+    "pose": "duck",
+    "blend": 0.16
+   },
+   {
+    "t": 11.15,
+    "pose": "duck"
+   },
+   {
+    "t": 11.5,
+    "pos": [
+     -0.32,
+     0.72
+    ],
+    "pose": "tackle",
+    "blend": 0.18,
+    "move": "none"
+   },
+   {
+    "t": 12.0,
+    "pos": [
+     -0.42,
+     0.78
+    ],
+    "pose": "clinch",
+    "blend": 0.2
+   },
+   {
+    "t": 12.55,
+    "pose": "sword_raise",
+    "blend": 0.22
+   },
+   {
+    "t": 12.85,
+    "pose": "slash_down",
+    "blend": 0.14
+   },
+   {
+    "t": 13.6,
+    "pose": "slash_down"
+   },
+   {
+    "t": 13.75,
+    "pos": [
+     -0.62,
+     0.74
+    ],
+    "pose": "hit_body",
+    "blend": 0.1,
+    "move": "none"
+   },
+   {
+    "t": 14.1,
+    "pos": [
+     -1.0,
+     0.68
+    ],
+    "pose": "stagger",
+    "blend": 0.2,
+    "ease": "out",
+    "move": "none"
+   },
+   {
+    "t": 14.8,
+    "pos": [
+     -0.8,
+     0.95
+    ],
+    "pose": "sword_ready",
+    "blend": 0.4,
+    "face_to": "B"
+   },
+   {
+    "t": 16.0,
+    "pos": [
+     -0.7,
+     0.9
+    ],
+    "pose": "sword_ready"
+   },
+   {
+    "t": 16.5,
+    "pose": "sword_block",
+    "blend": 0.14
+   },
+   {
+    "t": 16.85,
+    "pos": [
+     -0.85,
+     1.05
+    ],
+    "pose": "sword_ready",
+    "blend": 0.25
+   },
+   {
+    "t": 17.35,
+    "pose": "blade_resist",
+    "blend": 0.2
+   },
+   {
+    "t": 18.2,
+    "pos": [
+     -1.0,
+     1.35
+    ],
+    "pose": {
+     "base": "blade_resist",
+     "spine": [
+      -20,
+      6,
+      0
+     ]
+    },
+    "blend": 0.6,
+    "ease": "linear"
+   },
+   {
+    "t": 18.45,
+    "pose": "clinch",
+    "blend": 0.15
+   },
+   {
+    "t": 18.7,
+    "pos": [
+     -0.9,
+     1.25
+    ],
+    "pose": "knee_strike",
+    "blend": 0.13
+   },
+   {
+    "t": 19.0,
+    "pose": "clinch",
+    "blend": 0.18
+   },
+   {
+    "t": 19.25,
+    "pos": [
+     -0.75,
+     1.1
+    ],
+    "pose": "shove",
+    "blend": 0.13
+   },
+   {
+    "t": 19.9,
+    "pos": [
+     -0.75,
+     1.08
+    ],
+    "pose": "sword_ready",
+    "blend": 0.35
+   },
+   {
+    "t": 21.0,
+    "pos": [
+     -0.58,
+     -0.32
+    ],
+    "pose": "sword_low",
+    "blend": 0.4,
+    "face_to": "B.hip"
+   },
+   {
+    "t": 21.6,
+    "pose": "sword_raise",
+    "blend": 0.4
+   },
+   {
+    "t": 22.3,
+    "pose": "sword_raise"
+   },
+   {
+    "t": 22.42,
+    "pos": [
+     -0.62,
+     -0.34
+    ],
+    "pose": "hit_body",
+    "blend": 0.1
+   },
+   {
+    "t": 22.7,
+    "pose": {
+     "base": "kneel_one",
+     "r_sh": [
+      10,
+      14,
+      0,
+      0
+     ],
+     "r_el": 30
+    },
+    "blend": 0.18,
+    "look_at": "B"
+   },
+   {
+    "t": 24.0,
+    "pose": {
+     "base": "kneel_one",
+     "head": [
+      -14,
+      0,
+      0
+     ],
+     "r_sh": [
+      6,
+      14,
+      0,
+      0
+     ],
+     "r_el": 25
+    },
+    "blend": 0.6
+   },
+   {
+    "t": 30.0,
+    "pose": {
+     "base": "kneel_one",
+     "head": [
+      -16,
+      0,
+      0
+     ],
+     "r_sh": [
+      6,
+      14,
+      0,
+      0
+     ],
+     "r_el": 25
+    }
+   }
+  ],
+  "B": [
+   {
+    "t": 0,
+    "pos": [
+     0.6,
+     1.45
+    ],
+    "pose": "sit",
+    "face": 0
+   },
+   {
+    "t": 0.9,
+    "pose": "sit",
+    "look_at": "A"
+   },
+   {
+    "t": 2.25,
+    "pose": {
+     "base": "sit_back",
+     "spine": [
+      -10,
+      0,
+      0
+     ]
+    },
+    "blend": 0.25
+   },
+   {
+    "t": 2.55,
+    "pos": [
+     0.62,
+     1.85
+    ],
+    "pose": {
+     "base": "jump_tuck",
+     "air": 0.32,
+     "spine": [
+      -28,
+      0,
+      0
+     ]
+    },
+    "blend": 0.16,
+    "move": "none"
+   },
+   {
+    "t": 2.85,
+    "pos": [
+     0.68,
+     2.35
+    ],
+    "pose": "fall_sit",
+    "blend": 0.15,
+    "move": "none"
+   },
+   {
+    "t": 3.15,
+    "pose": "fall_sit"
+   },
+   {
+    "t": 3.45,
+    "pos": [
+     0.6,
+     2.3
+    ],
+    "pose": "get_up",
+    "blend": 0.25
+   },
+   {
+    "t": 3.85,
+    "pos": [
+     -0.12,
+     1.72
+    ],
+    "pose": "guard",
+    "blend": 0.3,
+    "face_to": "A",
+    "move": "run"
+   },
+   {
+    "t": 4.18,
+    "pos": [
+     -0.18,
+     1.6
+    ],
+    "pose": "front_kick",
+    "blend": 0.15
+   },
+   {
+    "t": 4.5,
+    "pos": [
+     -0.2,
+     1.55
+    ],
+    "pose": "guard",
+    "blend": 0.2
+   },
+   {
+    "t": 5.3,
+    "pos": [
+     -0.68,
+     0.76
+    ],
+    "pose": "grab_two",
+    "blend": 0.3,
+    "face_to": "A",
+    "move": "none"
+   },
+   {
+    "t": 5.5,
+    "pose": "wrist_struggle",
+    "blend": 0.2
+   },
+   {
+    "t": 5.85,
+    "pos": [
+     -0.73,
+     0.73
+    ],
+    "pose": {
+     "base": "wrist_struggle",
+     "spine": [
+      12,
+      -6,
+      -8
+     ]
+    },
+    "blend": 0.3
+   },
+   {
+    "t": 6.2,
+    "pos": [
+     -0.66,
+     0.77
+    ],
+    "pose": {
+     "base": "wrist_struggle",
+     "spine": [
+      4,
+      5,
+      6
+     ]
+    },
+    "blend": 0.3
+   },
+   {
+    "t": 6.6,
+    "pose": "wrist_struggle"
+   },
+   {
+    "t": 6.7,
+    "pos": [
+     -0.52,
+     0.85
+    ],
+    "pose": "hit_head",
+    "blend": 0.1,
+    "move": "none"
+   },
+   {
+    "t": 7.05,
+    "pos": [
+     -0.2,
+     1.0
+    ],
+    "pose": "stumble_back",
+    "blend": 0.2,
+    "ease": "out",
+    "move": "none"
+   },
+   {
+    "t": 7.5,
+    "pos": [
+     -0.15,
+     1.0
+    ],
+    "pose": "stagger",
+    "blend": 0.3
+   },
+   {
+    "t": 8.4,
+    "pos": [
+     0.02,
+     0.92
+    ],
+    "pose": "sword_ready",
+    "blend": 0.5,
+    "face_to": "A"
+   },
+   {
+    "t": 9.4,
+    "pos": [
+     0.0,
+     0.92
+    ],
+    "pose": "sword_ready"
+   },
+   {
+    "t": 9.72,
+    "pose": "sword_block",
+    "blend": 0.14
+   },
+   {
+    "t": 9.95,
+    "pose": "sword_block"
+   },
+   {
+    "t": 10.2,
+    "pos": [
+     -0.22,
+     0.84
+    ],
+    "pose": "pommel_strike",
+    "blend": 0.12
+   },
+   {
+    "t": 10.45,
+    "pose": "sword_ready",
+    "blend": 0.2
+   },
+   {
+    "t": 10.65,
+    "pose": "slash_h_windup",
+    "blend": 0.15
+   },
+   {
+    "t": 10.9,
+    "pos": [
+     -0.3,
+     0.8
+    ],
+    "pose": "slash_h",
+    "blend": 0.14
+   },
+   {
+    "t": 11.3,
+    "pose": "slash_h"
+   },
+   {
+    "t": 11.55,
+    "pos": [
+     0.1,
+     0.85
+    ],
+    "pose": "stumble_back",
+    "blend": 0.14,
+    "move": "none"
+   },
+   {
+    "t": 11.95,
+    "pos": [
+     0.08,
+     0.8
+    ],
+    "pose": "pinned_back",
+    "blend": 0.14
+   },
+   {
+    "t": 12.5,
+    "pose": "pinned_back"
+   },
+   {
+    "t": 12.8,
+    "pose": "pinned_cover",
+    "blend": 0.18
+   },
+   {
+    "t": 13.45,
+    "pose": "pinned_cover"
+   },
+   {
+    "t": 13.7,
+    "pose": "pinned_kick",
+    "blend": 0.14
+   },
+   {
+    "t": 14.0,
+    "pose": "pinned_back",
+    "blend": 0.2
+   },
+   {
+    "t": 14.7,
+    "pos": [
+     0.18,
+     0.15
+    ],
+    "pose": "guard",
+    "blend": 0.4,
+    "move": "none",
+    "face_to": "A"
+   },
+   {
+    "t": 15.0,
+    "pose": "sword_ready",
+    "blend": 0.3
+   },
+   {
+    "t": 16.0,
+    "pos": [
+     0.25,
+     0.35
+    ],
+    "pose": "sword_ready"
+   },
+   {
+    "t": 16.55,
+    "pos": [
+     -0.15,
+     0.6
+    ],
+    "pose": "thrust",
+    "blend": 0.15,
+    "move": "none"
+   },
+   {
+    "t": 16.9,
+    "pos": [
+     -0.18,
+     0.62
+    ],
+    "pose": "sword_ready",
+    "blend": 0.25
+   },
+   {
+    "t": 17.4,
+    "pos": [
+     -0.35,
+     0.8
+    ],
+    "pose": "blade_press",
+    "blend": 0.2
+   },
+   {
+    "t": 18.2,
+    "pos": [
+     -0.5,
+     1.05
+    ],
+    "pose": {
+     "base": "blade_press",
+     "spine": [
+      24,
+      -6,
+      12
+     ]
+    },
+    "blend": 0.6,
+    "ease": "linear"
+   },
+   {
+    "t": 18.45,
+    "pose": "clinch",
+    "blend": 0.15
+   },
+   {
+    "t": 18.78,
+    "pos": [
+     -0.42,
+     0.98
+    ],
+    "pose": "hit_body",
+    "blend": 0.1,
+    "move": "none"
+   },
+   {
+    "t": 19.1,
+    "pose": "hit_body"
+   },
+   {
+    "t": 19.4,
+    "pos": [
+     -0.1,
+     0.55
+    ],
+    "pose": "stumble_back",
+    "blend": 0.12,
+    "ease": "out",
+    "move": "none"
+   },
+   {
+    "t": 19.95,
+    "pos": [
+     -0.1,
+     -0.02
+    ],
+    "pose": "lie_back",
+    "blend": 0.3,
+    "face": -90,
+    "move": "none",
+    "look_at": "A"
+   },
+   {
+    "t": 21.9,
+    "pose": {
+     "base": "lie_back",
+     "head": [
+      -25,
+      0,
+      0
+     ]
+    },
+    "blend": 0.5
+   },
+   {
+    "t": 22.3,
+    "pose": {
+     "base": "lie_kick",
+     "r_hip": [
+      32,
+      0,
+      0,
+      0
+     ],
+     "r_kn": 6
+    },
+    "blend": 0.13
+   },
+   {
+    "t": 22.55,
+    "pose": {
+     "base": "lie_kick",
+     "r_hip": [
+      55,
+      0,
+      0,
+      0
+     ],
+     "r_kn": 60
+    },
+    "blend": 0.18
+   },
+   {
+    "t": 23.15,
+    "pos": [
+     0.42,
+     -0.05
+    ],
+    "pose": "get_up",
+    "blend": 0.45,
+    "move": "none"
+   },
+   {
+    "t": 23.85,
+    "pos": [
+     0.12,
+     -0.2
+    ],
+    "pose": "blade_point",
+    "blend": 0.4,
+    "face_to": "A"
+   },
+   {
+    "t": 30.0,
+    "pose": "blade_point"
+   }
+  ]
+ },
+ "cameras": [
+  {
+   "start": 0.0,
+   "end": 2.0,
+   "type": "static",
+   "pos": [
+    -3.0,
+    -3.4,
+    1.7
+   ],
+   "look_at": [
+    -0.6,
+    1.0,
+    0.9
+   ],
+   "lens": 38,
+   "shake": 0.4
+  },
+  {
+   "start": 2.0,
+   "end": 2.6,
+   "type": "single",
+   "on": "A",
+   "size": "mcu",
+   "lens": 35,
+   "angle": 115,
+   "shake": 1.2,
+   "whip_out": "R"
+  },
+  {
+   "start": 2.6,
+   "end": 3.3,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 35,
+   "side": 1,
+   "offset": 18,
+   "shake": 1.6,
+   "hits": [
+    2.6
+   ],
+   "whip_in": "R"
+  },
+  {
+   "start": 3.3,
+   "end": 3.85,
+   "type": "single",
+   "on": "A",
+   "size": "mcu",
+   "lens": 40,
+   "shake": 1.2,
+   "angle": 115
+  },
+  {
+   "start": 3.85,
+   "end": 4.25,
+   "type": "single",
+   "on": "B",
+   "size": "ms",
+   "lens": 35,
+   "angle": 60,
+   "shake": 1.5,
+   "whip_in": "L"
+  },
+  {
+   "start": 4.25,
+   "end": 5.0,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 32,
+   "side": 1,
+   "offset": -20,
+   "shake": 2.0,
+   "hits": [
+    4.28,
+    4.7
+   ],
+   "whip_out": "L"
+  },
+  {
+   "start": 5.0,
+   "end": 5.5,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 45,
+   "side": 1,
+   "offset": 30,
+   "shake": 1.5,
+   "whip_in": "L"
+  },
+  {
+   "start": 5.5,
+   "end": 6.4,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 50,
+   "side": 1,
+   "shake": 1.6
+  },
+  {
+   "start": 6.4,
+   "end": 7.0,
+   "hits": [
+    6.62
+   ],
+   "type": "single",
+   "on": "B",
+   "size": "mcu",
+   "lens": 40,
+   "angle": 20,
+   "shake": 1.8,
+   "whip_in": "L"
+  },
+  {
+   "start": 7.0,
+   "end": 7.6,
+   "type": "single",
+   "on": "A",
+   "size": "mcu",
+   "lens": 45,
+   "angle": 105,
+   "shake": 1.2
+  },
+  {
+   "start": 7.6,
+   "end": 9.4,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mls",
+   "lens": 35,
+   "side": 1,
+   "shake": 0.5,
+   "to": {
+    "size": "ms"
+   }
+  },
+  {
+   "start": 9.4,
+   "end": 10.0,
+   "hits": [
+    9.75
+   ],
+   "type": "ots",
+   "over": "B",
+   "on": "A",
+   "side": "L",
+   "lens": 32,
+   "dist": 1.6,
+   "shoulder": 0.9,
+   "shake": 1.6
+  },
+  {
+   "start": 10.0,
+   "end": 10.5,
+   "hits": [
+    10.22
+   ],
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 40,
+   "side": 1,
+   "offset": -30,
+   "shake": 1.8,
+   "whip_in": "R"
+  },
+  {
+   "start": 10.5,
+   "end": 11.2,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 35,
+   "side": 1,
+   "offset": 15,
+   "shake": 1.5
+  },
+  {
+   "start": 11.2,
+   "end": 11.8,
+   "hits": [
+    11.52
+   ],
+   "type": "static",
+   "lens": 28,
+   "shake": 2.2,
+   "whip_in": "R",
+   "pos": [
+    -0.3,
+    -1.5,
+    0.55
+   ],
+   "look_at": [
+    -0.05,
+    0.8,
+    0.85
+   ],
+   "lag": 0
+  },
+  {
+   "start": 11.8,
+   "end": 12.4,
+   "type": "top",
+   "on": "B",
+   "z": 3.2,
+   "tilt_back": 1.4,
+   "lens": 30,
+   "shake": 1.2,
+   "hits": [
+    11.95
+   ]
+  },
+  {
+   "start": 12.4,
+   "end": 13.4,
+   "type": "single",
+   "on": "B",
+   "size": "mcu",
+   "lens": 40,
+   "angle": 15,
+   "height": "high",
+   "shake": 1.6,
+   "hits": [
+    12.86
+   ],
+   "whip_out": "R"
+  },
+  {
+   "start": 13.4,
+   "end": 14.0,
+   "type": "single",
+   "on": "A",
+   "size": "mcu",
+   "lens": 40,
+   "angle": 50,
+   "shake": 1.8,
+   "hits": [
+    13.72
+   ],
+   "whip_in": "R"
+  },
+  {
+   "start": 14.0,
+   "end": 15.0,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mls",
+   "lens": 32,
+   "side": 1,
+   "shake": 0.8
+  },
+  {
+   "start": 15.0,
+   "end": 16.0,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mls",
+   "lens": 32,
+   "side": 1,
+   "offset": 15,
+   "shake": 0.6
+  },
+  {
+   "start": 16.0,
+   "end": 17.0,
+   "hits": [
+    16.52
+   ],
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 40,
+   "side": 1,
+   "offset": 25,
+   "shake": 1.6,
+   "whip_in": "L"
+  },
+  {
+   "start": 17.0,
+   "end": 18.4,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 50,
+   "side": 1,
+   "shake": 1.2
+  },
+  {
+   "start": 18.4,
+   "end": 19.2,
+   "hits": [
+    18.72
+   ],
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mcu",
+   "lens": 40,
+   "side": 1,
+   "offset": -25,
+   "shake": 1.8
+  },
+  {
+   "start": 19.2,
+   "end": 20.2,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 30,
+   "side": 1,
+   "height": "low",
+   "shake": 1.6,
+   "hits": [
+    19.27,
+    19.95
+   ],
+   "whip_out": "R"
+  },
+  {
+   "start": 20.2,
+   "end": 21.9,
+   "type": "pov",
+   "of": "B",
+   "look_at": "A",
+   "lens": 24,
+   "shake": 0.8
+  },
+  {
+   "start": 21.9,
+   "end": 22.7,
+   "hits": [
+    22.4
+   ],
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 28,
+   "side": 1,
+   "height": "ground",
+   "shake": 1.6,
+   "whip_in": "R"
+  },
+  {
+   "start": 22.7,
+   "end": 24.0,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "ms",
+   "lens": 35,
+   "side": 1,
+   "shake": 1.0
+  },
+  {
+   "start": 24.0,
+   "end": 27.0,
+   "type": "single",
+   "on": "A",
+   "size": "mcu",
+   "lens": 45,
+   "angle": 50,
+   "height": "high",
+   "shake": 0.4
+  },
+  {
+   "start": 27.0,
+   "end": 30.0,
+   "type": "two",
+   "on": [
+    "A",
+    "B"
+   ],
+   "size": "mls",
+   "lens": 35,
+   "side": 1,
+   "shake": 0.2,
+   "to": {
+    "size": "ms"
+   }
+  }
+ ]
+}
