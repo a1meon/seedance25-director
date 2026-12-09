@@ -1,4 +1,4 @@
-# seedance25-director 使用说明（v2.2）
+# seedance25-director 使用说明（v2.3）
 
 把剧本、分镜或一句想法，变成可以直接提交给 **Seedance 2.5** 的中文视频提示词。文戏、武戏都能写，支持跨对话续写和 Blender 白模参考视频。
 
@@ -8,16 +8,16 @@
 
 | 在哪用 | 怎么装 |
 |---|---|
-| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v2-2` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
-| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v2-2` |
-| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v2-2.zip` |
+| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v2-3` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
+| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v2-3` |
+| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v2-3.zip` |
 
 ## 二、怎么调用
 
 直接用中文说需求，提到 **Seedance、即梦、视频提示词、文戏、打戏、分镜、续写、白模** 等词会自动启用。
-想确保启用：在 Claude Code 里输入 `/seedance25-director-v2-2` 再接需求。
+想确保启用：在 Claude Code 里输入 `/seedance25-director-v2-3` 再接需求。
 
-**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v2-2`，即 v2.2），描述开头也写着【v2.2】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
+**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v2-3`，即 v2.3），描述开头也写着【v2.3】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
 
 ## 三、常用场景
 
@@ -66,7 +66,7 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 把镜头 4 的眼泪去掉，改成忍住。
 ```
 
-- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v2-2`。
+- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v2-3`。
 - 修改是**原地替换**：只改出问题的那一镜、那一句，不往【生成目标】【保持一致】里追加补丁，提示词不会越改越长。
 - 不会堆“不要……、没有……”：删掉招来问题的词，把想要的画面写准确。
 - 每次给完整的新版提示词，代码块外用 1–3 行写明改了哪几镜；改完会给**新 ID**，旧 ID 标记为已取代。
@@ -138,4 +138,4 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 | 内容超过 30 秒 | 先估算总时长：≤30 秒一定写成一段；超过才拆，段数最少，前面每段装到 25–30 秒，切在节拍结束等自然断点，并告诉你估算时长和切点理由 |
 | 续写找不到上一段 | 确认在同一个项目文件夹；或把上一段回复贴过来 |
 | 白模跑不了 | 本机需要安装 Blender（4.2 以上）；没有的话它会把场景文件交给你自己渲染 |
-| 握手怪、数字手势不对、环绕绕不过去、说话前总吸气、开车假、柜门单开变双开、冰箱整个门被拉出来、打戏吐血或一碰就倒、全景复用场景图 | skill 已内置这些问题的专项写法，会自动规避；生成后仍有问题，告诉它哪一镜出了什么问题 |
+| 握手怪、数字手势不对、摇头变点头、打嗝不像、环绕绕不过去、说话前总吸气、开车假、柜门单开变双开、冰箱整个门被拉出来、打戏吐血或一碰就倒、全景复用场景图 | skill 已内置这些问题的专项写法，会自动规避；生成后仍有问题，告诉它哪一镜出了什么问题 |
