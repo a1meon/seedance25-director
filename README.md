@@ -1,4 +1,4 @@
-# seedance25-director 使用说明（v3.1）
+# seedance25-director 使用说明（v3.2）
 
 把剧本、分镜或一句想法，变成可以直接提交给 **Seedance 2.5** 的中文视频提示词。文戏、武戏都能写，支持跨对话续写和 Blender 白模参考视频。
 
@@ -8,16 +8,16 @@
 
 | 在哪用 | 怎么装 |
 |---|---|
-| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v3-1` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
-| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v3-1` |
-| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v3-1.zip` |
+| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v3-2` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
+| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v3-2` |
+| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v3-2.zip` |
 
 ## 二、怎么调用
 
 直接用中文说需求，提到 **Seedance、即梦、视频提示词、文戏、打戏、分镜、续写、白模** 等词会自动启用。
-想确保启用：在 Claude Code 里输入 `/seedance25-director-v3-1` 再接需求。
+想确保启用：在 Claude Code 里输入 `/seedance25-director-v3-2` 再接需求。
 
-**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v3-1`，即 v3.1），描述开头也写着【v3.1】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
+**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v3-2`，即 v3.2），描述开头也写着【v3.2】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
 
 ## 三、常用场景
 
@@ -66,7 +66,7 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 把镜头 4 的眼泪去掉，改成忍住。
 ```
 
-- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v3-1`。
+- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v3-2`。
 - 修改是**原地替换**：只改出问题的那一镜、那一句，不往【生成目标】【保持一致】里追加补丁，提示词不会越改越长。
 - 不会堆“不要……、没有……”：删掉招来问题的词，把想要的画面写准确。
 - 每次给完整的新版提示词，代码块外用 1–3 行写明改了哪几镜；改完会给**新 ID**，旧 ID 标记为已取代。
