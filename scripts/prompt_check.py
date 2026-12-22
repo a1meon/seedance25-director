@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""交付前机器检查：把能用规则判断的自检项一次查完（字数、镜头号、时间段、台词、素材编号、诱因词）。
+
+用法：
+  python3 prompt_check.py prompt.txt                 # 文戏
+  python3 prompt_check.py prompt.txt --wu            # 武戏（含打斗镜头的段落）
+  可选：--duration 30       目标时长，检查时间段是否正好排满
+        --script script.txt 用户台词（每行一句，只放台词原文），检查有没有漏字、改字
+        --speed 4           语速上限（字/秒），默认 5
+
+输出两类结果：
+  [必须改] 违反硬规则，退出码 1
+  [请确认] 可能有意为之，看一眼再决定
+检查不了的（表演好不好、站位清不清楚、触发合不合理）仍按 SKILL.md 第八节自己看。
+"""
+import argparse
+import re
+import sys
+
+TRIGGERS = ("眼眶 含泪 泪光 水光 湿润 泛红 脸红 通红 红了眼 红着眼 抿嘴 抿唇 抿紧 抿成 咬唇 咬住下唇 皱眉 蹙眉 "
+            "皱起眉 眉头 眼神有光 眼前一亮 眼睛发亮 眼里放光 灵光 目光如炬 瞳孔 颤抖 发抖 青筋 冷笑 哽咽 哭腔 "
+            "沾满 满脸 满嘴 满身 浑身 布满 糊满 一身血 吐血").split()
+EMPTY = "电影感 高级感 史诗级 震撼 炫酷 8K 超高清 行云流水 你来我往 交手数招 见招拆招".split()
+CONTEXT = "上一段 上一刻 上一集 上一镜头组 同上 如前 接着上 承接上 刚才那场".split()
+INNER = "内心 意识到 感到 仿佛 心里 为了不让".split()
+NEG = re.compile(r"不要|不出现|禁止|避免|没有(?=任何|人|眼泪|流泪|血|吐血|特效|光斑|粒子|水印|畸形|多余|字幕|发光)")
+EDIT_WORDS = "编辑视频 增加 加上 删除 去掉 修改 替换 改成 向前延长 向后延长 延续 续写".split()
+
+
+def visible(text):
+    return sum(1 for c in text if not c.isspace())
+
+
+def spoken(text):
+    return len(re.findall(r"[\u4e00-\u9fff0-9]|[A-Za-z]+", text))
+
+
+def section(text, name):
+    m = re.search(rf"【{name}】\n?(.*?)(?=\n【(?:生成目标|参考素材职责|人物与站位|镜头脚本|保持一致)】|\Z)", text, re.S)
+    return m.group(1).strip() if m else ""
+
+
+def main():
+    ap = argparse.ArgumentParser(add_help=True)
+    ap.add_argument("prompt", nargs="?")
+    ap.add_argument("--wu", action="store_true")
+    ap.add_argument("--duration", type=int)
+    ap.add_argument("--script")
+    ap.add_argument("--speed", type=float, default=5)
+    a = ap.parse_args()
+    t = open(a.prompt, encoding="utf-8").read() if a.prompt else sys.stdin.read()
+    must, look = [], []
+
+    n, limit = visible(t), 3000 if a.wu else 2000
+    if n > limit:
+        must.append(f"全文 {n} 字，超过硬上限 {limit}")
+
+    goal, refs = section(t, "生成目标"), section(t, "参考素材职责")
+    cast, shots, keep = section(t, "人物与站位"), section(t, "镜头脚本"), section(t, "保持一致")
+    if not shots:
+        must.append("没有找到【镜头脚本】")
+    if goal and not re.match(r"全程.*(BGM|字幕|音乐)", goal, re.I):
+        must.append("【生成目标】第一句不是“全程无BGM，无字幕。”（用户要配乐或字幕时可改写）")
+    if visible(keep) > 60:
+        look.append(f"【保持一致】{visible(keep)} 字，超过 60（白模的保持句除外）")
+
+    # 镜头号
+    heads = list(re.finditer(r"^镜头\s*(\d+)\s*｜(.*)$", shots, re.M))
+    nums = [int(h.group(1)) for h in heads]
+    if nums and nums != list(range(nums[0], nums[0] + len(nums))):
+        must.append(f"镜头号不连续或重复：{nums}")
+
+    # 时间段：连续、从 0 开始、整数秒、装得下台词
+    spans = []
+    for i, h in enumerate(heads):
+        body = shots[h.start(): heads[i + 1].start() if i + 1 < len(heads) else len(shots)]
+        if a.wu is False and visible(body) > 220:
+            look.append(f"镜头{h.group(1)} 有 {visible(body)} 字，考虑拆镜或删次要细节")
+        m = re.search(r"(\d+)\s*-\s*(\d+)\s*秒", h.group(2))
+        if m:
+            s, e = int(m.group(1)), int(m.group(2))
+            spans.append((h.group(1), s, e))
+            words = sum(spoken(x) for x in re.findall(r"\{(.*?)\}", body, re.S))
+            if words and words / a.speed > e - s:
+                must.append(f"镜头{h.group(1)} 台词 {words} 字，{e - s} 秒说不完（按 {a.speed:g} 字/秒至少 {words / a.speed:.1f} 秒）")
+    if re.search(r"\d\.\d+\s*-\s*\d|\d\s*-\s*\d+\.\d+\s*秒", shots):
+        must.append("时间段用了小数，只支持整数秒")
+    if spans:
+        if len(spans) != len(heads):
+            must.append("有的镜头写了时间段、有的没写，要么都写要么都不写")
+        if spans[0][1] != 0:
+            must.append("第一个时间段不是从 0 秒开始")
+        for p, q in zip(spans, spans[1:]):
+            if p[2] != q[1]:
+                must.append(f"时间段不连续：镜头{p[0]} 到 {p[2]} 秒，镜头{q[0]} 从 {q[1]} 秒开始")
+        if spans[-1][2] > 30:
+            must.append(f"时间段排到 {spans[-1][2]} 秒，单次最长 30 秒")
+        if a.duration and spans[-1][2] != a.duration:
+            must.append(f"时间段排到 {spans[-1][2]} 秒，目标是 {a.duration} 秒")
+
+    # 台词
+    lines = re.findall(r"\{(.*?)\}", t, re.S)
+    if t.count("{") != t.count("}"):
+        must.append("台词的 { } 不成对")
+    outside = re.sub(r"\{.*?\}", "", t, flags=re.S)
+    for q in set(re.findall(r"[“「\"]([^”」\"]{1,20})[”」\"]", outside)):
+        core = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", q)
+        if core and any(core in re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", x) for x in lines):
+            must.append(f"花括号外复述了台词里的“{q}”，容易诱发字幕；改成拆开台词分别写语气")
+    if a.script:
+        clean = lambda s: re.sub(r"\s", "", s)
+        got = clean("".join(lines))
+        for row in open(a.script, encoding="utf-8"):
+            if clean(row) and clean(row) not in got:
+                must.append(f"用户台词没有逐字出现：{row.strip()}")
+    if lines and not re.search(r"@音频\d+", refs):
+        must.append("有台词但没有写说话人的音色参考 @音频N")
+
+    # 素材编号
+    for kind in ("图片", "视频", "音频"):
+        ids = sorted({int(x) for x in re.findall(rf"@{kind}(\d+)", t)})
+        if ids and ids != list(range(1, len(ids) + 1)):
+            look.append(f"@{kind} 编号有空缺：{ids}（用户自己的编号里有没用到的素材时正常）")
+        for i in ids:
+            if not re.search(rf"@{kind}{i}(?!\d)", refs):
+                must.append(f"@{kind}{i} 在正文里出现，但【参考素材职责】里没有它的职责")
+        cap = 30 if kind == "图片" else 10
+        if len(ids) > cap:
+            must.append(f"@{kind} 用了 {len(ids)} 个，上限 {cap}")
+
+    # 用词
+    find = lambda ws, s: [w for w in ws if w in s]
+    body = outside
+    if find(CONTEXT, body):
+        must.append(f"出现模型看不到的指代：{find(CONTEXT, body)}")
+    if find(EMPTY, body):
+        must.append(f"空词或套话：{find(EMPTY, body)}")
+    if find(TRIGGERS, body):
+        look.append(f"会被做满的诱因词：{find(TRIGGERS, body)}（这一段真要这个效果才保留）")
+    if find(INNER, body):
+        look.append(f"拍不到的词：{find(INNER, body)}")
+    neg = NEG.findall("\n".join([goal.split("\n", 1)[-1] if "\n" in goal else "", cast, shots, keep]))
+    if len(neg) > 1:
+        look.append(f"否定句约 {len(neg)} 处（{'、'.join(neg)}），除开头固定句外最多 1 句")
+    if re.search(r"@视频\d+", t) and not re.match(r"\s*(编辑|向[前后]延长|续写)", t) and find(EDIT_WORDS, body):
+        look.append(f"带参考视频的生成任务里出现编辑 / 延长触发词：{find(EDIT_WORDS, body)}，可能被判成编辑任务")
+    if re.search(r"\d+\s*秒\s*(内)?[^，。]{0,4}\d+\s*[次下]", body):
+        look.append("用秒数控制动作频率（如“一秒摇头三次”），模型做不准，只写总次数")
+
+    print(f"字数 {n}/{limit}，镜头 {len(heads)} 个，台词 {sum(map(spoken, lines))} 字"
+          + (f"，时间段 0-{spans[-1][2]} 秒" if spans else "，没写时间段"))
+    for x in must:
+        print("[必须改]", x)
+    for x in look:
+        print("[请确认]", x)
+    if not must and not look:
+        print("全部通过")
+    return 1 if must else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

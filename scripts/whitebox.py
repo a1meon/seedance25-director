@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-whitebox.py —— 用 Blender 生成 Seedance 2.5「粗粒度白模参考视频」
+whitebox.py —— 用 Blender 生成 Seedance「粗粒度白模参考视频」
 
 用法（在终端执行，不需要打开 Blender 界面）：
   blender -b --factory-startup -P whitebox.py -- spec.json --out whitebox.mp4
@@ -1090,7 +1090,7 @@ def main():
     fps = int(spec.get("fps", 24))
     dur = float(spec.get("duration", 30))
     if dur > 30:
-        print("[whitebox] Seedance 2.5 参考视频总时长上限为 30 秒，已截断到 30 秒。"); dur = 30.0
+        print("[whitebox] Seedance 参考视频总时长上限为 30 秒，已截断到 30 秒。"); dur = 30.0
     W, Hh = spec.get("resolution", [1280, 720])
     aspect = W / Hh
     sc.render.fps = fps
