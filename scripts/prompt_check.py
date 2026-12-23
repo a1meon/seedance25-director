@@ -4,7 +4,7 @@
 用法：
   python3 prompt_check.py prompt.txt                 # 文戏
   python3 prompt_check.py prompt.txt --wu            # 武戏（含打斗镜头的段落）
-  可选：--duration 30       目标时长，检查时间段是否正好排满
+  可选：--duration 30       目标时长，检查台词总量装不装得下
         --script script.txt 用户台词（每行一句，只放台词原文），检查有没有漏字、改字
         --speed 4           语速上限（字/秒），默认 5
 
@@ -98,6 +98,13 @@ def main():
         if a.duration and spans[-1][2] != a.duration:
             must.append(f"时间段排到 {spans[-1][2]} 秒，目标是 {a.duration} 秒")
 
+    else:
+        total = sum(spoken(x) for x in re.findall(r"\{(.*?)\}", t, re.S))
+        if a.duration and total / a.speed > a.duration:
+            must.append(f"台词共 {total} 字，按 {a.speed:g} 字/秒要 {total / a.speed:.0f} 秒，超过目标 {a.duration} 秒")
+    if spans:
+        look.append("写了时间码：只有用户给了时间段或要求按秒控制时才写，否则去掉")
+
     # 台词
     lines = re.findall(r"\{(.*?)\}", t, re.S)
     if t.count("{") != t.count("}"):
@@ -148,7 +155,7 @@ def main():
         look.append("用秒数控制动作频率（如“一秒摇头三次”），模型做不准，只写总次数")
 
     print(f"字数 {n}/{limit}，镜头 {len(heads)} 个，台词 {sum(map(spoken, lines))} 字"
-          + (f"，时间段 0-{spans[-1][2]} 秒" if spans else "，没写时间段"))
+          + (f"，时间段 0-{spans[-1][2]} 秒" if spans else ""))
     for x in must:
         print("[必须改]", x)
     for x in look:

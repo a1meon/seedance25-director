@@ -1,4 +1,4 @@
-# seedance25-director 使用说明（v4.1）
+# seedance25-director 使用说明（v4.2）
 
 把剧本、分镜或一句想法，变成可以直接提交给 **Seedance 2.6**（兼容 2.5）的中文视频提示词。文戏、武戏都能写，支持跨对话续写和 Blender 白模参考视频。
 
@@ -8,16 +8,16 @@
 
 | 在哪用 | 怎么装 |
 |---|---|
-| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v4-1` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
-| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v4-1` |
-| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v4-1.zip` |
+| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v4-2` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
+| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v4-2` |
+| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v4-2.zip` |
 
 ## 二、怎么调用
 
 直接用中文说需求，提到 **Seedance、即梦、视频提示词、文戏、打戏、分镜、续写、白模** 等词会自动启用。
-想确保启用：在 Claude Code 里输入 `/seedance25-director-v4-1` 再接需求。
+想确保启用：在 Claude Code 里输入 `/seedance25-director-v4-2` 再接需求。
 
-**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v4-1`，即 v4.1），描述开头也写着【v4.1】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
+**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v4-2`，即 v4.2），描述开头也写着【v4.2】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
 
 ## 三、常用场景
 
@@ -66,7 +66,7 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 把镜头 4 的眼泪去掉，改成忍住。
 ```
 
-- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v4-1`。
+- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v4-2`。
 - **只改你点名的镜头，其余一个字都不动**，并且有脚本核对。别的镜头它觉得有问题，只会提醒你，你同意了才改。
 - 最好直接说镜头号；想让它全文处理，就明说“整体精简”或“全部重写”。
 - 修改是**原地替换**，不往【生成目标】【保持一致】里追加补丁。
@@ -110,8 +110,8 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 【参考素材职责】……
 【人物与站位】……
 【镜头脚本】
-镜头1｜0-4秒｜……<环境底噪>……<本镜音效>……
-镜头2｜4-7秒｜……
+镜头1｜……<环境底噪>……<本镜音效>……
+镜头2｜……
 【保持一致】……
 ```
 段落ID：SD-XXXXXX
@@ -120,7 +120,8 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 ````
 
 - 复制代码块里的内容提交给 Seedance 即可。
-- 画幅、总时长在 Seedance 页面里设置。镜头行里的 `0-4秒` 是每镜的起止时间，不想要就说“不要时间段”。
+- 画幅、总时长在 Seedance 页面里设置，不写进提示词。
+- 默认不写时间码，节奏留给模型。需要卡点时直接说，比如“第 5 秒灯灭”。
 - 没用到的素材不会出现在提示词里。
 - 没有单独的【视觉风格】和【声音】：画面质感写在【生成目标】里，声音写在各个镜头里。
 - 提示词有字数预算：【生成目标】固定三行，【人物与站位】每人一句，【保持一致】最多三项（经常直接省略）；篇幅留给镜头脚本。只写画面里看得到、听得到的东西。
