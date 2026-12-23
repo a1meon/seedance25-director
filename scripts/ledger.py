@@ -7,6 +7,7 @@ ledger.py —— Seedance 提示词「段落账本」：给每一段提示词发
 任何对话只要在同一个项目文件夹里，就能凭 ID 找回上一段的提示词和交接卡。
 
   python3 ledger.py save  record.json [--root 项目目录]   保存一段，打印新 ID
+                                  加 --prompt work.txt 时提示词直接取自文件
   python3 ledger.py get   SD-XXXXXX   [--root 项目目录]   读取一段（含交接卡与完整提示词）
   python3 ledger.py chain SD-XXXXXX   [--root 项目目录]   沿 prev 往前回溯整条剧情链（只列交接卡）
   python3 ledger.py list  [--episode 第3集] [--root 项目目录]
@@ -94,16 +95,19 @@ def main():
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help"):
         print(__doc__); return 0
-    root_arg, episode = None, None
-    for flag in ("--root", "--episode"):
+    root_arg, episode, prompt_file = None, None, None
+    for flag in ("--root", "--episode", "--prompt"):
         if flag in a:
             k = a.index(flag)
             if flag == "--root": root_arg = a[k + 1]
+            elif flag == "--prompt": prompt_file = a[k + 1]
             else: episode = a[k + 1]
             del a[k:k + 2]
     cmd = a[0]
     if cmd == "save":
         rec = json.load(open(a[1], encoding="utf-8") if a[1] != "-" else sys.stdin)
+        if prompt_file:
+            rec["prompt"] = open(prompt_file, encoding="utf-8").read().strip()
         if not rec.get("prompt"):
             print("错误：record 里必须有 prompt 字段"); return 2
         root = os.path.abspath(root_arg) if root_arg else (find_root(os.getcwd()) or os.getcwd())
