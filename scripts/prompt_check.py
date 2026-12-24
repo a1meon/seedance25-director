@@ -74,7 +74,7 @@ def main():
     spans = []
     for i, h in enumerate(heads):
         body = shots[h.start(): heads[i + 1].start() if i + 1 < len(heads) else len(shots)]
-        if a.wu is False and visible(body) > 220:
+        if a.wu is False and visible(body) > 300:
             look.append(f"镜头{h.group(1)} 有 {visible(body)} 字，考虑拆镜或删次要细节")
         m = re.search(r"(\d+)\s*-\s*(\d+)\s*秒", h.group(2))
         if m:
@@ -104,6 +104,15 @@ def main():
             must.append(f"台词共 {total} 字，按 {a.speed:g} 字/秒要 {total / a.speed:.0f} 秒，超过目标 {a.duration} 秒")
     if spans:
         look.append("写了时间码：只有用户给了时间段或要求按秒控制时才写，否则去掉")
+
+    # 构图：每一镜都要从观众视角写位置
+    place = re.compile(r"画面(?:的)?(?:左|右|中央|正中|中间|上|下|深处|边缘)|(?:左|右)?(?:前景|后景)")
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        seg = re.sub(r"\{.*?\}", "", shots[h.end(): nxt.start() if nxt else len(shots)], flags=re.S)
+        if not place.search(seg):
+            (look if a.wu else must).append(f"镜头{h.group(1)} 没写人物在画面哪里（左右、前后、远近）")
+        elif not a.wu and "观众视角" not in seg:
+            must.append(f"镜头{h.group(1)} 缺构图句：以“从观众视角看”开头，写左右、前后、朝向、远近")
 
     # 朝向：露后背的人要写“背对镜头”
     for h, nxt in zip(heads, heads[1:] + [None]):
