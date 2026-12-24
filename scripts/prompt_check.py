@@ -105,6 +105,21 @@ def main():
     if spans:
         look.append("写了时间码：只有用户给了时间段或要求按秒控制时才写，否则去掉")
 
+    # 朝向：露后背的人要写“背对镜头”
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        seg = re.sub(r"\{.*?\}", "", shots[h.start(): nxt.start() if nxt else len(shots)], flags=re.S)
+        faced = "背对镜头" in seg
+        behind = re.search(r"过肩|越过[^，。：\n]{0,10}肩|镜头[^，。：\n]{0,12}(?:身后|背后)|跟在[^，。：\n]{0,8}(?:身后|背后)", seg)
+        if behind and not faced:
+            must.append(f"镜头{h.group(1)} 从人物身后拍（{behind.group(0)}），没写谁“背对镜头”，会转成正脸")
+        hint = re.search(r"背影|后脑|后肩|后背对|背对(?!镜头)|背过身|转过?身|没有回头|(?:面朝|望着|看向)窗外|(?:走向|走进|朝)[^，。\n]{0,6}(?:后景|深处)", seg)
+        if hint and not faced and not behind:
+            look.append(f"镜头{h.group(1)} 有“{hint.group(0)}”：如果这时后背朝着观众，要写“背对镜头”")
+        for x in re.findall(r"[^。\n]*背对镜头[^。\n]*", seg):
+            own = re.search(r"背对镜头[^。；\n]*?(?:他|她)?的?(表情|眼神|嘴角|眼泪|眼眶)", x)
+            if own:
+                look.append(f"镜头{h.group(1)} 背对镜头的句子里写了“{own.group(1)}”：如果是同一个人，脸会被转过来")
+
     # 台词
     lines = re.findall(r"\{(.*?)\}", t, re.S)
     if t.count("{") != t.count("}"):
