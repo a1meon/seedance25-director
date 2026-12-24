@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""统计提示词字数，检查硬上限：文戏 2000 字，武戏 3000 字。
+"""统计提示词字数，检查硬上限：文戏 2500 字，武戏 3500 字。
 
 用法：
-  python3 prompt_len.py prompt.txt          # 文戏（默认上限 2000）
-  python3 prompt_len.py prompt.txt --wu     # 武戏（上限 3000）
+  python3 prompt_len.py prompt.txt          # 文戏（默认上限 2500）
+  python3 prompt_len.py prompt.txt --wu     # 武戏（上限 3500）
   pbpaste | python3 prompt_len.py [--wu]    # 从标准输入统计
 
 计数口径：提示词代码块里的全部字符（汉字、字母、数字、标点、@ 引用、括号都算），
@@ -16,7 +16,7 @@ def count(text: str) -> int:
 
 def main() -> int:
     args = [a for a in sys.argv[1:] if a != "--wu"]
-    limit = 3000 if "--wu" in sys.argv[1:] else 2000
+    limit = 3500 if "--wu" in sys.argv[1:] else 2500
     text = open(args[0], encoding="utf-8").read() if args else sys.stdin.read()
     n = count(text)
     if n > limit:

@@ -51,7 +51,7 @@ def main():
     t = open(a.prompt, encoding="utf-8").read() if a.prompt else sys.stdin.read()
     must, look = [], []
 
-    n, limit = visible(t), 3000 if a.wu else 2000
+    n, limit = visible(t), 3500 if a.wu else 2500
     if n > limit:
         must.append(f"全文 {n} 字，超过硬上限 {limit}")
 
