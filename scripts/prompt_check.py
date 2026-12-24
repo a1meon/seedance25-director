@@ -113,9 +113,32 @@ def main():
     for q in set(re.findall(r"[“「\"]([^”」\"]{1,20})[”」\"]", outside)):
         core = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", q)
         if core and any(core in re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", x) for x in lines):
-            must.append(f"花括号外复述了台词里的“{q}”，容易诱发字幕；改成拆开台词分别写语气")
+            must.append(f"花括号外复述了台词里的“{q}”，容易诱发字幕或重复念；删掉引用")
+    clean = lambda s: re.sub(r"\s", "", s)
+    if re.search(r"<[^<>\n]*[\u4e00-\u9fff][^<>\n]*>", outside):
+        must.append("用了尖括号 <>，里面的字可能被念成台词；去掉符号，写成普通句子")
+    rest = sorted({q for q in re.findall(r"[“「\"]([^”」\"\n]{1,40})[”」\"]", outside)})
+    if rest:
+        must.append(f"花括号外有引号：{rest}，里面的字可能被念出来；去掉引号或改写")
+    back = re.findall(r"说到|说这话|说这句|这句话|那句话|前半句|后半句|(?<!一字)(?<!个字)[一二两三四五六]个字(?![一地])|说话时|说的时候|说话的时候|说的过程|说的同时|说完|话音|再开口|再次开口|又说了一遍|重复", shots)
+    if lines and back:
+        look.append(f"回头提到台词的说法：{sorted(set(back))}，容易让台词念两遍；直接写下一个动作")
+    late = re.findall(r"[^，。；\n{}]*(?:的时候|同时|时)[，]?[^，。；\n{}]{0,10}[说喊问道][：:]?\{", shots)
+    if late:
+        must.append(f"用“做某动作时说”给台词定时机：{[x.rstrip('{') for x in late]}；把台词直接放到动作的开始和结束之间")
+    seen = [clean(x) for x in lines]
+    dup = sorted({x for x in seen if seen.count(x) > 1})
+    if dup:
+        look.append(f"同一句台词写了不止一遍：{dup}（剧本里本来就重复才保留）")
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        body = shots[h.start(): nxt.start() if nxt else len(shots)]
+        for m in re.finditer(r"\}([^{}。\n]*)", body):
+            if re.search(r"语气|语速|语调|音量|声音(?!传来)|句尾", m.group(1)):
+                look.append(f"镜头{h.group(1)} 台词后面还在写语气：{m.group(1)[:20]}；语气只在台词前写一次")
+        n_split = len(re.findall(r"\}[^{}]*?(?:才|又|接着|继续)[^{}]{0,6}[说道]?：\{", body))
+        if n_split > 1:
+            look.append(f"镜头{h.group(1)} 台词拆了 {n_split} 次，一句最多拆一次")
     if a.script:
-        clean = lambda s: re.sub(r"\s", "", s)
         got = clean("".join(lines))
         for row in open(a.script, encoding="utf-8"):
             if clean(row) and clean(row) not in got:
