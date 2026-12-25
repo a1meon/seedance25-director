@@ -74,7 +74,7 @@ def main():
     spans = []
     for i, h in enumerate(heads):
         body = shots[h.start(): heads[i + 1].start() if i + 1 < len(heads) else len(shots)]
-        if a.wu is False and visible(body) > 300:
+        if a.wu is False and visible(body) > (400 if i == 0 else 300):
             look.append(f"镜头{h.group(1)} 有 {visible(body)} 字，考虑拆镜或删次要细节")
         m = re.search(r"(\d+)\s*-\s*(\d+)\s*秒", h.group(2))
         if m:
@@ -105,14 +105,31 @@ def main():
     if spans:
         look.append("写了时间码：只有用户给了时间段或要求按秒控制时才写，否则去掉")
 
-    # 构图：每一镜都要从观众视角写位置
-    place = re.compile(r"画面(?:的)?(?:左|右|中央|正中|中间|上|下|深处|边缘)|(?:左|右)?(?:前景|后景)")
+    # 构图：每一镜都要写位置。观众视角只用来推算左右，不写进提示词
+    m = re.search(r"[^，。：；\n]{0,2}观众的?(?:视角|角度)[^，。：；\n]{0,4}|从观众", re.sub(r"\{.*?\}", "", t, flags=re.S))
+    if m:
+        must.append(f"写了“{m.group(0)}”：模型可能把左右反着拍；删掉这句，直接写左边是谁、右边是谁")
+    place = re.compile(r"[左右](?:半?边|侧|端|前景|后景|前方|后方)|中间|中央|正中|居中|前景|后景|近处|深处|离镜头(?:最|较|很|更)?[近远]|占满|充满|画面(?:的)?[上下左右]|[上下]方")
+    pron = re.compile(r"(?<![其吉])[他她它]们?(?!人)|对方|那人|此人")
+    m = re.search(r"(?:(?<![其吉])[他她它]们?|对方|那人)(?:自己)?的?(?:对面|旁边|身旁|身边|身后|身前|背后|跟前|面前|[左右前后][边侧面方]|左右|前后)", cast)
+    if m:
+        must.append(f"【人物与站位】写了“{m.group(0)}”：指代不清，要先猜“{m.group(0)[0]}”是谁；换成角色名，再写挨着什么")
+    elif pron.search(cast):
+        look.append(f"【人物与站位】用了代词“{pron.search(cast).group(0)}”：只用角色名")
     for h, nxt in zip(heads, heads[1:] + [None]):
         seg = re.sub(r"\{.*?\}", "", shots[h.end(): nxt.start() if nxt else len(shots)], flags=re.S)
         if not place.search(seg):
             (look if a.wu else must).append(f"镜头{h.group(1)} 没写人物在画面哪里（左右、前后、远近）")
-        elif not a.wu and "观众视角" not in seg:
-            must.append(f"镜头{h.group(1)} 缺构图句：以“从观众视角看”开头，写左右、前后、朝向、远近")
+        sents = [x for x in re.split(r"[。\n]", seg) if x.strip()]
+        comp = sents[:1]                             # 构图句：第一句，加上后面还在交代位置、没有开始动作的句子
+        for x in sents[1:]:
+            if not place.search(x) or re.search(r"走|跑|推|拉|伸|抬|放|转|扑|退|递|说|看|望|倾|握|按|举|提|捧|插|撑|画外", x):
+                break
+            comp.append(x)
+        m = pron.search("。".join(comp))
+        if m:
+            near = "。".join(comp)[m.start():m.start() + 8]
+            look.append(f"镜头{h.group(1)} 构图句里有代词（“{near}”）：指代不清，换成角色名")
 
     # 朝向：露后背的人要写“背对镜头”
     for h, nxt in zip(heads, heads[1:] + [None]):
@@ -129,6 +146,42 @@ def main():
             if own:
                 look.append(f"镜头{h.group(1)} 背对镜头的句子里写了“{own.group(1)}”：如果是同一个人，脸会被转过来")
 
+    # 角度：只写“侧面”分不清正侧面还是斜侧面
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        seg = re.sub(r"\{.*?\}", "", shots[h.end(): nxt.start() if nxt else len(shots)], flags=re.S)
+        if re.search(r"(?<![正斜])侧面", h.group(0)) or re.search(r"(?:镜头|机位)[^，。；\n]{0,10}(?<![正斜])侧面|(?<![正斜])侧面(?:对着?|朝着?|面向)镜头", seg):
+            look.append(f"镜头{h.group(1)} 只写了“侧面”：写清是正侧面还是斜侧面，脸露出多少")
+
+    # 归属：一句里有两个以上角色时，代词、身体部位、道具、特效要看得出是谁的
+    who = set(re.findall(r"(?:^|[。；\n])\s*([\u4e00-\u9fffA-Za-z·]{1,8})（", cast)) | set(re.findall(r"@音频\d+为([^的，。\n]{1,8})的音色", refs)) | set(re.findall(r"用于([^的，。\n]{1,8})的五官", refs))
+    if len(who) > 1:
+        name = re.compile("|".join(map(re.escape, sorted(who, key=len, reverse=True))))
+        part = re.compile(r"(?:[左右双两]手|手[指腕臂掌]?|[左右双两]?[臂腿脚膝肘肩]|胳膊|额头|头|脸|嘴角|嘴唇|下巴|后背|背|腰|上身|身体|膝盖|视线|目光|眼睛|眼泪|衣[袖领角摆]|袖口|手里|怀里|身上|掌心|指尖|刀|剑|枪|杖|光|火|气浪|波纹|冲击波)(?!头|来|去|是)")
+        for h, nxt in zip(heads, heads[1:] + [None]):
+            seg = re.sub(r"\{.*?\}", "{}", shots[h.end(): nxt.start() if nxt else len(shots)], flags=re.S)
+            prev = set()
+            for sent in re.split(r"[。；\n]", seg):
+                here = set()
+                clauses = re.split(r"[，：]", sent)
+                both = False
+                for c in clauses:
+                    at = [(m.start(), m.group(0)) for m in name.finditer(c) if not c[:m.start()].endswith(("画外的", "画外"))]
+                    p = re.search(r"(?<![其吉])[他她](?!们|人)", c)
+                    if p:
+                        known = here | {x for i, x in at if i < p.start()} or prev
+                        if len(known) > 1:
+                            look.append(f"镜头{h.group(1)} “{c.strip()[:18]}”里的“{p.group(0)}”可能指{'或'.join(sorted(known))}：重复写角色名，或拆成单独的句子")
+                    q = part.match(re.sub(r"^\s*(?:同时|随即|紧接着|然后|只是|一只|一条|一道|一团)?", "", c))
+                    if q and both and not at:
+                        look.append(f"镜头{h.group(1)} “{c.strip()[:18]}”没写是谁的，前面提到了{'和'.join(sorted(here))}：补上角色名")
+                    here |= {x for _, x in at}
+                    if at or not q:
+                        both = len({x for _, x in at}) > 1
+                if here:
+                    prev = here
+                elif re.search(r"\S", sent):
+                    prev = prev if re.search(r"[他她]", sent) else set()
+
     # 左右：只用画面这一套，不混用角色自己的左右
     for h, nxt in zip(heads, heads[1:] + [None]):
         seg = re.sub(r"\{.*?\}", "", shots[h.start(): nxt.start() if nxt else len(shots)], flags=re.S)
@@ -139,19 +192,22 @@ def main():
         m = re.search(r"镜头[^，。：\n]{0,8}[左右][前后]方", h.group(0))
         if m:
             look.append(f"{tag} 机位写了“{m.group(0)}”：改成侧前方 / 侧后方，左右只写画面位置")
-        m = re.search(r"(?<!画面)(?:左|右)(?:半边|侧)?(?:脸颊|脸|颊)", seg)
+        m = re.search(r"(?<!画面)(?:左|右)(?:半边|侧|边)?(?:脸颊|脸|颊)(?!朝|向|靠)", seg)
         if m:
-            look.append(f"{tag} 写了“{m.group(0)}”：分不清是角色的还是画面的左右；改写成从画面哪一侧来、脸靠画面哪一侧")
+            look.append(f"{tag} 写了“{m.group(0)}”：分不清是角色的还是画面的左右；改写成从哪边打来、脸靠画面哪边")
         for sent in re.split(r"[。\n]", seg):
-            hit = re.search(r"从画面(左|右)侧[^。]{0,16}?(?:打|砸|扇|抽|劈|踹|踢|撞)[^。]*?(?:头|脸|身体)[^。，]{0,8}?(?:甩|偏|倒|歪)向画面(左|右)", sent)
+            hit = re.search(r"从(?:画面)?(左|右)[边侧][^。]{0,16}?(?:打|砸|扇|抽|劈|踹|踢|撞)[^。]*?(?:头|脸|身体)[^。，]{0,8}?(?:甩|偏|倒|歪)向(?:画面)?(左|右)", sent)
             if hit and hit.group(1) == hit.group(2):
-                must.append(f"{tag} 受击方向反了：从画面{hit.group(1)}侧打来，应该甩向另一侧")
-        pair = re.search(r"画面左侧[^；。]*；\s*画面右侧[^；。]*", seg)
-        if pair:
-            left, right = re.split(r"；", pair.group(0), maxsplit=1)
-            out = [k for k, part, d in (("左", left, "左"), ("右", right, "右")) if re.search(rf"朝(?:向|着)?画面{d}", part)]
+                must.append(f"{tag} 受击方向反了：从{hit.group(1)}边打来，应该甩向另一侧")
+        side = {}
+        for part in re.split(r"[；。\n]", seg.split("\n", 2)[1] if seg.count("\n") else seg):
+            m = re.match(r"\s*(?:画面)?([左右])[边侧]", part) or re.search(r"(?<![朝向往到从看望])([左右])[边侧]", part)
+            if m:
+                side.setdefault(m.group(1), part)
+        if len(side) == 2:
+            out = [k for k in "左右" if re.search(rf"朝(?:向|着)?(?:画面)?{k}(?![手脚肩臂腿])", side[k])]
             if out:
-                look.append(f"{tag} 画面{'、'.join(out)}侧的人脸朝画外：两人相对时，左边的人朝右、右边的人朝左；有意避开对方才保留")
+                look.append(f"{tag} {'、'.join(out)}边的人脸朝画外：对照预演里这一镜的朝向；确实看着画外才保留")
 
     # 台词
     lines = re.findall(r"\{(.*?)\}", t, re.S)
