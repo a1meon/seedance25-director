@@ -129,6 +129,30 @@ def main():
             if own:
                 look.append(f"镜头{h.group(1)} 背对镜头的句子里写了“{own.group(1)}”：如果是同一个人，脸会被转过来")
 
+    # 左右：只用画面这一套，不混用角色自己的左右
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        seg = re.sub(r"\{.*?\}", "", shots[h.start(): nxt.start() if nxt else len(shots)], flags=re.S)
+        tag = f"镜头{h.group(1)}"
+        m = re.search(r"越过[^，。：\n]{0,8}[左右]肩", seg)
+        if m:
+            must.append(f"{tag} 写了“{m.group(0)}”：这是角色自己的左右，容易和画面左右打架；改成“镜头在某某身后”，再写他在画面哪一侧前景")
+        m = re.search(r"镜头[^，。：\n]{0,8}[左右][前后]方", h.group(0))
+        if m:
+            look.append(f"{tag} 机位写了“{m.group(0)}”：改成侧前方 / 侧后方，左右只写画面位置")
+        m = re.search(r"(?<!画面)(?:左|右)(?:半边|侧)?(?:脸颊|脸|颊)", seg)
+        if m:
+            look.append(f"{tag} 写了“{m.group(0)}”：分不清是角色的还是画面的左右；改写成从画面哪一侧来、脸靠画面哪一侧")
+        for sent in re.split(r"[。\n]", seg):
+            hit = re.search(r"从画面(左|右)侧[^。]{0,16}?(?:打|砸|扇|抽|劈|踹|踢|撞)[^。]*?(?:头|脸|身体)[^。，]{0,8}?(?:甩|偏|倒|歪)向画面(左|右)", sent)
+            if hit and hit.group(1) == hit.group(2):
+                must.append(f"{tag} 受击方向反了：从画面{hit.group(1)}侧打来，应该甩向另一侧")
+        pair = re.search(r"画面左侧[^；。]*；\s*画面右侧[^；。]*", seg)
+        if pair:
+            left, right = re.split(r"；", pair.group(0), maxsplit=1)
+            out = [k for k, part, d in (("左", left, "左"), ("右", right, "右")) if re.search(rf"朝(?:向|着)?画面{d}", part)]
+            if out:
+                look.append(f"{tag} 画面{'、'.join(out)}侧的人脸朝画外：两人相对时，左边的人朝右、右边的人朝左；有意避开对方才保留")
+
     # 台词
     lines = re.findall(r"\{(.*?)\}", t, re.S)
     if t.count("{") != t.count("}"):

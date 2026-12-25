@@ -18,7 +18,7 @@ plan.json（单位米；x 向画面右为正，y 向画面深处为正；face：
   ]
 }
 机位也可以写成：
-  {"ots": "甲", "on": "乙", "side": "L"}          越过甲自己的左 / 右肩拍乙（dist、shoulder 可选）
+  {"ots": "甲", "on": "乙", "side": "右"}         在甲身后拍乙，side = 甲在画面左侧还是右侧前景（dist、shoulder 可选）
   {"on": "乙", "angle": -20, "dist": 1.6}          从乙的脸前方偏转 angle 度拍乙（0 = 正面，180 = 背后）
 人物状态自动从上一镜结尾继承，只写变化：
   act = 此刻的姿势和手上动作，如 "双手捧着杯子"；
@@ -140,7 +140,7 @@ class Plan:
             a, b = state[c["ots"]], state[c["on"]]
             f = vec(angle_to(a["pos"], b["pos"]))
             right = (f[1], -f[0])                    # 人物自己的右手方向
-            sign = 1 if c.get("side", "R").upper() == "R" else -1
+            sign = 1 if c.get("side", "左") in ("左", "R", "r") else -1      # 前景在画面左 = 越过他自己的右肩
             d = c.get("dist", 1.1)
             half = size * self.aspect / 2 / (math.dist(a["pos"], b["pos"]) + d)
             # 前景的肩占画面一侧边缘，主体落在另一侧，不互相挡住
@@ -323,6 +323,20 @@ class Plan:
                     self.issues.append(f"镜头{n} 提示词没写{name}在画面哪里（预演在{v['side']}，{v['layer']}）")
                 elif got != want and {got, want} == {"左", "右"}:
                     self.issues.append(f"镜头{n} 提示词把{name}写在画面{got}，预演在{v['side']}")
+                turned = {x["dir"][2] for x in (v, fr["end"].get(name)) if x and 25 < x["turn"] < 146}
+                if turned and v["turn"] > 25 and name != fr["cam"]["over"]:
+                    said = None
+                    for i, c in enumerate(clauses):
+                        if name in c and said is None:
+                            for j, e in enumerate(clauses[i:i + 5]):
+                                if j and any(o in e for o in self.names if o != name):
+                                    break
+                                m = re.search(r"(?:脸|身体|侧身|微侧)?朝(?:向|着)?画面(左|右)", e)
+                                if m:
+                                    said = m.group(1)
+                                    break
+                    if said and said not in turned:
+                        self.issues.append(f"镜头{n} 提示词写{name}脸朝画面{said}侧，预演是朝{v['dir']}")
                 act = fr["pos"][name]["act"]
                 if act and name != fr["cam"]["over"] and fr is not self.frames[0] and FRAME[s["size"]] > 0.5:
                     grams = {act[i:i + 2] for i in range(len(act) - 1)}
