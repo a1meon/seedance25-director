@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """分镜预演：按俯视平面图和机位，算出每一镜里谁在画面左 / 右、前景 / 后景、朝向哪边，
-检查镜头之间对不对得上，并可画出铅笔素描风格的分镜草图。只用标准库。
+检查镜头之间对不对得上。只用标准库。
 
 用法：
   python3 previz.py plan.json                        # 逐镜报告 + 连贯检查
   python3 previz.py plan.json --prompt prompt.txt    # 再核对提示词里写的位置和朝向
-  python3 previz.py plan.json --sketch 分镜草图      # 画草图，得到 分镜草图.png；本机没有 Chrome 时得到 .html
 
 plan.json（单位米；x 向画面右为正，y 向画面深处为正；face：0 面向默认机位，90 朝画面右，180 背对，-90 朝画面左）：
 {
@@ -25,18 +24,13 @@ plan.json（单位米；x 向画面右为正，y 向画面深处为正；face：
   act = 此刻的姿势和手上动作，如 "双手捧着杯子"；
   move_to / face_to / pose_to / hold_to / act_to 是这一镜里发生的变化，结束值带到下一镜；
   直接改 pos / face / pose / hold / act 而上一镜没有对应的变化，会被报成“对不上”；时间跳过了就在这一镜写 "cut": true。
-  "out": true 表示离场。草图用的外形：hair 短 / 长 / 髻，sex 男 / 女，outfit 裙 / 袍，tall 身高比例（1 = 约 1.75 米），都只写一次。face 可写角度、人名或布景名。pose：站 坐 跪 蹲 躺 俯身。
+  "out": true 表示离场。face 可写角度、人名或布景名。pose：站 坐 跪 蹲 躺 俯身。
 """
 import argparse
 import json
 import math
-import os
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
-from urllib.parse import quote
 
 FRAME = {"大远景": 9, "远景": 7, "大全景": 5, "全景": 3.0, "中全景": 2.3, "中景": 1.5, "中近景": 1.05,
          "近景": 0.8, "特写": 0.45, "大特写": 0.25}
@@ -104,9 +98,6 @@ class Plan:
                             if k == "act" and old[k] and c[k] != old[k]:
                                 self.issues.append(f"{tag} {name}的动作从“{old[k]}”直接变成“{c[k]}”：上一次出现时补 act_to，或在这一镜从“{old[k]}”演起")
                         cur[k] = c[k]
-                for k in ("hair", "sex", "outfit", "tall"):
-                    if k in c:
-                        cur[k] = c[k]
                 state[name] = cur
             for name, c in changes.items():
                 old = before.get(name)
@@ -117,11 +108,6 @@ class Plan:
                     state[name]["face"] = f
                 elif "face" not in state[name]:
                     sys.exit(f"{tag} 里“{name}”第一次出现，要写 face")
-            for st in state.values():                 # 坐着的人转头不转身，草图用
-                if st["pose"] != "坐":
-                    st.pop("body", None)
-                elif "body" not in st:
-                    st["body"] = st["face"]
             start = {k: dict(v) for k, v in state.items()}
             for name, c in changes.items():
                 st = state[name]
@@ -347,34 +333,11 @@ class Plan:
                 if v["turn"] < 65 and back and fr["end"].get(name) and fr["end"][name]["turn"] < 112:
                     self.issues.append(f"镜头{n} 提示词写{name}背对镜头，预演是{v['facing']}")
 
-    def cam_text(self, s):
-        c = s["cam"]
-        t = f"越过{c['ots']}拍{c['on']}" if "ots" in c else ""
-        return "，".join(x for x in (t, c.get("move", "固定")) if x)
-
-
-def to_png(page, png, w, h):
-    chrome = next((p for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", shutil.which("google-chrome"),
-                               shutil.which("chromium"), shutil.which("chrome")) if p and os.path.exists(p)), None)
-    if not chrome:
-        return False
-    tmp = tempfile.mkdtemp()
-    try:
-        subprocess.run([chrome, "--headless=new", "--hide-scrollbars", "--no-first-run", "--enable-unsafe-swiftshader", f"--user-data-dir={tmp}/p",
-                        "--force-device-scale-factor=2", f"--window-size={w},{h}", f"--screenshot={os.path.abspath(png)}", "file://" + quote(os.path.abspath(page))],
-                       capture_output=True, timeout=180)
-    except (subprocess.TimeoutExpired, OSError):
-        pass
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return os.path.exists(png)
-
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("plan")
     ap.add_argument("--prompt")
-    ap.add_argument("--sketch")
     a = ap.parse_args()
     p = Plan(json.load(open(a.plan, encoding="utf-8")))
     p.report()
@@ -385,19 +348,6 @@ def main():
         print("[对不上]", x)
     if not p.issues:
         print("预演通过：各镜头的位置、朝向、道具和轴线对得上")
-    if a.sketch:
-        import sketch
-        base = re.sub(r"\.(html|png)$", "", a.sketch)
-        page, w, h = sketch.build(p)
-        with open(base + ".html", "w", encoding="utf-8") as f:
-            f.write(page)
-        if os.path.exists(base + ".png"):
-            os.remove(base + ".png")
-        if to_png(base + ".html", base + ".png", w, h):
-            os.remove(base + ".html")
-            print("草图：" + base + ".png")
-        else:
-            print("草图：" + base + ".html（本机没有 Chrome，没转成图片；用浏览器打开就能看）")
     return 1 if p.issues else 0
 
 
