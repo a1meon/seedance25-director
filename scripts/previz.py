@@ -33,6 +33,7 @@ plan.json（单位米；x 向画面右为正，y 向画面深处为正；face：
   "cut": "原因"      跳过这一镜的连续性核对，只用于时间或地点确实中断的地方；
   "profile": "理由"  表情镜头有意用正侧面；"back": "理由" 有意不给脸。
 输出分两种：[对不上] 要改平面图、机位或文字；[请确认] 可能是有意的，看一眼再决定。
+  "only": ["甲"] 表示画面里只有甲；只拍物件的镜头写 "only": []。
   "out": true 表示离场。face 可写角度、人名或布景名。pose：站 坐 跪 蹲 躺 俯身。
 """
 import argparse
@@ -224,7 +225,7 @@ class Plan:
 
     def camera(self, s, state):
         c, size = s["cam"], FRAME[s["size"]]
-        main = s.get("main") or c.get("on") or next(iter(s.get("people") or state), None)
+        main = s.get("main") or c.get("on") or (None if s.get("only") == [] else next(iter(s.get("people") or state), None))
         if "ots" in c:
             a, b = state[c["ots"]], state[c["on"]]
             f = vec(angle_to(a["pos"], b["pos"]))
@@ -551,9 +552,9 @@ class Plan:
                         self.issues.append(f"镜头{n} 提示词写{name}从{m.group(1)}边进入画面，按机位{name}这一镜开始时已经在画面里")
                     elif self.off(fr, name) != m.group(1):
                         self.issues.append(f"镜头{n} 提示词写{name}从{m.group(1)}边进入画面，按机位该从{self.off(fr, name)}边")
-                elif name in fr["pos"] and not fr["start"].get(name) and fr["end"].get(name) and not re.search(r"进入?画面|入画|走进|跑进|冲进|进来", body):
+                elif s.get("only") != [] and name in fr["pos"] and not fr["start"].get(name) and fr["end"].get(name) and not re.search(r"进入?画面|入画|走进|跑进|冲进|进来", body):
                     self.notes.append(f"镜头{n} {name}开始时在画外、后来才入画，提示词没写从哪边进来")
-            for name, v in fr["start"].items():
+            for name, v in ({} if s.get("only") == [] else fr["start"]).items():   # 物件镜头不核对人物站位
                 if not v:
                     if not fr["end"].get(name) and any(shown(name, c) for c in parts):
                         self.issues.append(f"镜头{n} 提示词把{name}写进了画面，按机位拍不到这个人")
@@ -592,7 +593,7 @@ class Plan:
                 if act and name != fr["cam"]["over"] and fr is not self.frames[0] and FRAME[s["size"]] > 0.5:
                     grams = {act[i:i + 2] for i in range(len(act) - 1)}
                     if sum(g in body for g in grams) < len(grams) * 0.4:
-                        self.issues.append(f"镜头{n} 没接住{name}的动作：这一镜开始时他应该“{act}”")
+                        self.notes.append(f"镜头{n} 好像没接住{name}的动作：这一镜开始时他应该“{act}”（按字面比对，换了说法就不用改）")
                 if v["turn"] > 112 and not back:
                     self.issues.append(f"镜头{n} {name}{v['facing']}，提示词没写")
                 if v["turn"] < 65 and back and fr["end"].get(name) and fr["end"][name]["turn"] < 112:

@@ -11,9 +11,11 @@
 输出两类结果：
   [必须改] 违反硬规则，退出码 1
   [请确认] 可能有意为之，看一眼再决定
-检查不了的（表演好不好、站位清不清楚、触发合不合理）仍按 SKILL.md 第八节自己看。
+查到会被做满的词时，附上 performance.md 0.2 表里对应的安全写法。
+检查不了的（表演好不好、站位清不清楚、触发合不合理）仍按 SKILL.md 第七节自己看。
 """
 import argparse
+import os
 import re
 import sys
 
@@ -25,6 +27,19 @@ CONTEXT = "上一段 上一刻 上一集 上一镜头组 同上 如前 接着上
 INNER = "内心 意识到 感到 仿佛 心里 为了不让".split()
 NEG = re.compile(r"不要|不出现|禁止|避免|没有(?=任何|人|眼泪|流泪|血|吐血|特效|光斑|粒子|水印|畸形|多余|字幕|发光)")
 EDIT_WORDS = "编辑视频 增加 加上 删除 去掉 修改 替换 改成 向前延长 向后延长 延续 续写".split()
+
+
+def safer(words):
+    """从 performance.md 的替换表里取出命中的那几行，不用整张表进上下文。"""
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "performance.md")
+    if not os.path.exists(p):
+        return []
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in open(p, encoding="utf-8") if l.startswith("|")]
+    out = []
+    for r in rows:
+        if len(r) == 3 and any(w in r[1] for w in words) and r not in out:
+            out.append(r)
+    return [f"    想要「{r[0]}」→ {r[2]}" for r in out[:6]]
 
 
 def visible(text):
@@ -152,6 +167,30 @@ def main():
         if re.search(r"(?<![正斜])侧面", h.group(0)) or re.search(r"(?:镜头|机位)[^，。；\n]{0,10}(?<![正斜])侧面|(?<![正斜])侧面(?:对着?|朝着?|面向)镜头", seg):
             look.append(f"镜头{h.group(1)} 只写了“侧面”：写清是正侧面还是斜侧面，脸露出多少")
 
+    # 分镜：全段是不是一条平线；快剪有没有喘气镜头；甩镜有没有落点
+    size = [(re.search(r"大远景|远景|中全景|大全景|全景|中近景|中景|大特写|特写|近景", h.group(2)) or [""])[0] for h in heads]
+    num = [h.group(1) for h in heads]
+    if not a.wu:
+        for k in range(len(size) - 3):
+            if size[k] and len(set(size[k:k + 4])) == 1:
+                look.append(f"镜头{num[k]}–{num[k + 3]} 连续四镜都是{size[k]}：景别没有变化，除非有意这样")
+                break
+        push = [no for no, h in zip(num, heads) if re.search(r"推近|推到|推进|缓推|快推|急推", h.group(2))]
+        if len(push) > 2 and len(push) * 2 > len(heads):
+            look.append(f"一多半镜头都在推近（{'、'.join(push)}）：推多了就不再是强调，留给峰值")
+    else:
+        run_ = []
+        for no, z in zip(num, size):
+            run_ = [] if z in ("中景", "中全景", "全景", "大全景", "远景", "大远景") else run_ + [no]
+            if len(run_) == 7:
+                look.append(f"镜头{run_[0]}–{run_[-1]} 连续七镜没有中景以上的镜头：插一个两人同框、镜头稳住的喘气镜头，重新交代左右")
+                break
+        for h, nxt in zip(heads, heads[1:] + [None]):
+            seg = shots[h.start(): nxt.start() if nxt else len(shots)]
+            m = re.search(r"甩镜|镜头[^，。\n]{0,8}甩", seg)
+            if m and not re.search(r"[向往朝][^，。\n]{0,6}(?:左|右|上|下)|(?:左|右|上|下)[^，。\n]{0,2}甩|甩(?:向|到|停|出|进|至)|落在", seg):
+                look.append(f"镜头{h.group(1)} 甩镜没写方向和落点：写往哪边甩、甩停时落在谁身上")
+
     # 归属：一句里有两个以上角色时，代词、身体部位、道具、特效要看得出是谁的
     who = set(re.findall(r"(?:^|[。；\n])\s*([\u4e00-\u9fffA-Za-z·]{1,8})（", cast)) | set(re.findall(r"@音频\d+为([^的，。\n]{1,8})的音色", refs)) | set(re.findall(r"用于([^的，。\n]{1,8})的五官", refs))
     if len(who) > 1:
@@ -269,8 +308,9 @@ def main():
         must.append(f"出现模型看不到的指代：{find(CONTEXT, body)}")
     if find(EMPTY, body):
         must.append(f"空词或套话：{find(EMPTY, body)}")
-    if find(TRIGGERS, body):
-        look.append(f"会被做满的诱因词：{find(TRIGGERS, body)}（这一段真要这个效果才保留）")
+    hot = find(TRIGGERS, body)
+    if hot:
+        look.append(f"会被做满的诱因词：{hot}（这一段真要这个效果才保留）" + "".join("\n" + x for x in safer(hot)))
     if find(INNER, body):
         look.append(f"拍不到的词：{find(INNER, body)}")
     neg = NEG.findall("\n".join([goal.split("\n", 1)[-1] if "\n" in goal else "", cast, shots, keep]))
