@@ -73,8 +73,8 @@ class Case(unittest.TestCase):
             self.assertIn("婚房_正视图", self.run_("find", name, "婚房"), name)
 
     def test_similar_name_is_not_picked_silently(self):
-        self.index(aliases=["旧城来信"])
-        out = self.run_("find", "新-旧城来信", "婚房")
+        self.index(aliases=["旧城归人来信"])
+        out = self.run_("find", "新-归人来信", "婚房")
         self.assertEqual(self.code, 2)
         self.assertIn("请用户确认", out)
         self.assertNotIn("婚房_正视图", out)
