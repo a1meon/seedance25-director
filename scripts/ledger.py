@@ -34,9 +34,9 @@ ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 去掉易混淆的 0 O 1 I
 DIRNAME = "seedance_ledger"
 INDEX_KEYS = ("id", "title", "project", "episode", "mode", "prev", "supersedes", "created")
 # 修改版不继承的字段：每个版本自己的
-OWN = {"id", "created", "prompt", "supersedes", "superseded_by", "generated", "revision_notes", "prompt_file"}
+OWN = {"id", "created", "prompt", "supersedes", "superseded_by", "generated", "revision_notes", "prompt_file", "cams"}
 CARD = {"end_blocking": "结尾站位", "end_pose": "姿态与动作趋势", "end_emotion": "情绪与强度", "props": "道具",
-        "wardrobe": "服装妆发伤痕", "axis": "轴线与机位侧", "light": "光线", "last_frame": "最后画面",
+        "wardrobe": "服装妆发伤痕", "axis": "轴线与机位侧", "light": "光线", "last_frame": "最后画面", "last_cam": "末镜机位",
         "style": "画面质感", "sound": "声音", "open_threads": "未完成的动作或悬念"}
 SECT = {"素材": "参考素材职责", "人物": "人物与站位", "保持": "保持一致"}
 FIELD = {"剧本": "script", "交接": "handoff", "锁定": "locks", "上传": "uploads", "平面图": "plan"}
@@ -299,7 +299,7 @@ def main():
         if opt.get("--full"):
             print(head(rec) + "\n" + card(rec))
             for k, v in rec.items():
-                if k not in ("id", "title", "episode", "mode", "format", "prev", "supersedes", "plan", "locks", "handoff", "prompt") and v:
+                if k not in ("cams", "id", "title", "episode", "mode", "format", "prev", "supersedes", "plan", "locks", "handoff", "prompt") and v:
                     print(f"[{k}]\n{as_text(v)}")
             print("—— 提示词 ——\n" + rec.get("prompt", ""))
         elif opt.get("--shot") or opt.get("--field"):
