@@ -46,8 +46,20 @@ def visible(text):
     return sum(1 for c in text if not c.isspace())
 
 
+TONE = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňǹḿ"
+PINYIN = re.compile(rf"[A-Za-zü]*[{TONE}][A-Za-zü{TONE}]*")       # 带声调符号的拼音，一个算一个字
+LATIN = re.compile(rf"[A-Za-zü{TONE}]+[1-5]?")
+
+
 def spoken(text):
-    return len(re.findall(r"[\u4e00-\u9fff0-9]|[A-Za-z]+", text))
+    return len(re.findall(rf"[\u4e00-\u9fff0-9]|[A-Za-zü{TONE}]+", text))
+
+
+def said(row, lines, token):
+    """用户的一句台词有没有出现；token 匹配到的拼音可以顶替任意一个汉字。"""
+    got = re.sub(r"\s", "", token.sub("\ue000", "".join(lines)))
+    want = re.sub(r"\s", "", token.sub("\ue000", row) if token is PINYIN else row)
+    return re.search("".join(f"(?:{re.escape(ch)}|\ue000)" if "\u4e00" <= ch <= "\u9fff" else re.escape(ch) for ch in want), got)
 
 
 def section(text, name):
@@ -269,6 +281,14 @@ def main():
     late = re.findall(r"[^，。；\n{}]*(?:的时候|同时|时)[，]?[^，。；\n{}]{0,10}[说喊问道][：:]?\{", shots)
     if late:
         must.append(f"用“做某动作时说”给台词定时机：{[x.rstrip('{') for x in late]}；把台词直接放到动作的开始和结束之间")
+    digit = sorted({m for x in lines for m in re.findall(r"(?<![A-Za-z0-9])[a-zü]{1,6}[1-5](?![0-9A-Za-z])", x)})
+    if digit:
+        must.append(f"台词里的拼音用数字标了声调：{digit}，数字会被念出来；改成字母上的声调符号")
+    stray = sorted({m.group(0) for m in PINYIN.finditer(outside)})
+    if stray:
+        look.append(f"花括号外有拼音：{stray}；拼音只用来替换台词里读错的字，别处写汉字")
+    if any(re.search(r"[（(][^）)]*[" + TONE + r"][^）)]*[）)]", x) for x in lines):
+        must.append("台词里用括号注音，括号里的也会被念出来；直接用拼音替换那个字")
     seen = [clean(x) for x in lines]
     dup = sorted({x for x in seen if seen.count(x) > 1})
     if dup:
@@ -284,7 +304,11 @@ def main():
     if a.script:
         got = clean("".join(lines))
         for row in open(a.script, encoding="utf-8"):
-            if clean(row) and clean(row) not in got:
+            if not clean(row) or clean(row) in got or said(row, lines, PINYIN):
+                continue
+            if said(row, lines, LATIN):
+                look.append(f"台词里有拼音没标声调：{row.strip()}（轻声字才不标）")
+            else:
                 must.append(f"用户台词没有逐字出现：{row.strip()}")
     if lines and not re.search(r"@音频\d+", refs):
         must.append("有台词但没有写说话人的音色参考 @音频N")
