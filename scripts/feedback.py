@@ -95,7 +95,7 @@ def problems(title, body, prompts):
     if re.search(r"<(?:html|body|div|style|script)\b", body, re.I):
         bad.append("正文是网页代码，改成 Markdown")
     if not re.match(r"skill[^\n]*\d+\.\d+", body, re.I):
-        bad.append("正文第一行没写 skill 版本，如“skill v6.6 · Seedance 2.6 · 剧名 · 段落 ID”")
+        bad.append("正文第一行没写 skill 版本，如“skill v6.7 · Seedance 2.6 · 剧名 · 段落 ID”")
     if len(body) > 20000:
         bad.append(f"正文 {len(body)} 字，太长；完整提示词放进 --prompts，正文只留起作用的几句")
     return bad

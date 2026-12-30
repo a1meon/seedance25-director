@@ -26,6 +26,7 @@ PACKS = {
     "续写": ["workflow#4"],
     "拆段": ["directing#6", "workflow#5", "contract#3"],
     "纠错": ["workflow#6"],
+    "资产": ["assets#1", "assets#2", "assets#3", "assets#4", "assets#5", "assets#7"],
     "反馈": ["feedback#1", "feedback#2", "feedback#3"],
     "短剧": ["directing#1.1"], "剧集": ["directing#1.2"], "电影": ["directing#1.3"],
 }

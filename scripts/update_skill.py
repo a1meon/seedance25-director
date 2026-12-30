@@ -20,7 +20,7 @@ import urllib.request
 REPO = "a1meon/seedance25-director"
 PREFIX = "seedance25-director"
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXCLUDE = {".git", ".github", "README.md", ".gitignore", ".DS_Store"}
+EXCLUDE = {".git", ".github", "tests", "README.md", ".gitignore", ".DS_Store"}
 
 
 def vtuple(v):
