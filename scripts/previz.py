@@ -600,6 +600,16 @@ class Plan:
                     self.issues.append(f"镜头{n} 提示词写{name}背对镜头，预演是{v['facing']}")
 
 
+def cam_of(plan, n):
+    """第 n 镜的机位，给 deliver.py 核对上一段末镜和这一段首镜用。"""
+    p = Plan(plan)
+    for fr in p.frames:
+        if fr["shot"]["n"] == n:
+            c = fr["cam"]
+            return {"pos": [round(x, 2) for x in c["pos"]], "dir": [round(x, 3) for x in c["f"]], "main": c["main"], "set": sorted(p.set)}
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("plan")
