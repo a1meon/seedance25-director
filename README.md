@@ -1,4 +1,4 @@
-# seedance25-director 使用说明（v6.5）
+# seedance25-director 使用说明（v6.6）
 
 把剧本、分镜或一句想法，变成可以直接提交给 **Seedance 2.6**（兼容 2.5）的中文视频提示词。文戏、武戏都能写，支持跨对话续写和 Blender 白模参考视频。
 
@@ -8,16 +8,16 @@
 
 | 在哪用 | 怎么装 |
 |---|---|
-| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v6-5` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
-| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v6-5` |
-| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v6-5.zip` |
+| Claude Code（终端 / 桌面 App 的 Code 页） | 把 `seedance25-director-v6-6` 文件夹放进 `~/.claude/skills/`（先删掉旧版本文件夹），新开会话即可 |
+| 从 GitHub 安装 | `git clone https://github.com/a1meon/seedance25-director.git ~/.claude/skills/seedance25-director-v6-6` |
+| claude.ai（网页 / 桌面 / 手机） | 设置 → 功能（Capabilities）→ Skills → 上传 `seedance25-director-v6-6.zip` |
 
 ## 二、怎么调用
 
 直接用中文说需求，提到 **Seedance、即梦、视频提示词、文戏、打戏、分镜、续写、白模** 等词会自动启用。
-想确保启用：在 Claude Code 里输入 `/seedance25-director-v6-5` 再接需求。
+想确保启用：在 Claude Code 里输入 `/seedance25-director-v6-6` 再接需求。
 
-**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v6-5`，即 v6.5），描述开头也写着【v6.5】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
+**怎么确认是最新版**：skill 名字带版本号（当前 `seedance25-director-v6-6`，即 v6.6），描述开头也写着【v6.6】。更新时先删掉旧版本再装新版本，避免两个版本同时存在。
 
 ## 三、常用场景
 
@@ -67,7 +67,7 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 把镜头 4 的眼泪去掉，改成忍住。
 ```
 
-- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v6-5`。
+- 同一个对话里，第一次手动调用之后，后面每一次修改都会自动按本 skill 处理，不用再输入 `/seedance25-director-v6-6`。
 - **只改你点名的镜头，其余一个字都不动**，并且有脚本核对。别的镜头它觉得有问题，只会提醒你，你同意了才改。
 - 最好直接说镜头号；想让它全文处理，就明说“整体精简”或“全部重写”。
 - 修改是**原地替换**，不往【生成目标】【保持一致】里追加补丁。
@@ -113,7 +113,8 @@ SD-K7M2QX 接着写：陆沉又回来敲门……
 
 - 它会回顾你的每次修改和采用的版本，把 skill 该改进的地方整理成一条反馈，交给作者。
 - 不用注册，不用登录，交完给你一个反馈编号。
-- 只有作者能看到。第一次会先说明，你同意后才提交；剧名和角色名会换成代称。不想附截图就说“别附截图”。
+- 会附上提示词原文、截图和视频片段，剧名和角色名写原样，方便作者找准问题。中途不再询问。
+- 反馈存在作者的私有仓库，只有作者能看到。有不想交的，提交时说一句，例如“别附镜头 3 的画面”。
 
 ## 四、输出长什么样
 
