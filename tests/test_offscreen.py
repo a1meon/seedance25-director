@@ -17,7 +17,7 @@ BASE = """【生成目标】
 
 【镜头脚本】
 镜头1｜全景，镜头在铁桌前方平视，固定：
-左边是甲方，站着，脸朝右；右边是乙木，坐着，脸朝左。乙木闭口听着，甲方低声说：{钱呢？}
+左边是甲方，站着，脸朝右；右边是乙木，坐着，脸朝左。乙木闭口听着，手指抠着桌沿，甲方低声说：{钱呢？}
 镜头2｜近景，镜头在甲方斜前方平视，固定：
 %s
 """
@@ -42,13 +42,13 @@ def need(ok, what):
 for x in BAD: need("[必须改]" in run(G + x), "该拦：" + x)
 for x in OK:
     o = run(G + x); need("[必须改]" not in o and "剧本腔" not in o, "不误报：" + x + ("" if "[必须改]" not in o else o))
-o = run(G + "甲方的脸涨得通红。", "--keep", "通红"); need("[必须改]" not in o and "--keep" in o, "--keep 放行并提醒" + o)
-need("[必须改]" not in run(G + "右边乙木在画外补一句：{没有。}"), "画外的人说话只提示写法")
+o = run(G + "甲方的脸涨得通红，手指收紧。", "--keep", "通红"); need("[必须改]" not in o and "--keep" in o, "--keep 放行并提醒" + o)
+need("[必须改]" not in run(G + "右边乙木在画外补一句：{没有。}甲方的手停住。"), "画外的人说话只提示写法")
 need("剧本腔" in run(G + "甲方仿佛被抽空了力气。"), "剧本腔提示")
 need("没带 --plan" in run(G + "甲方放下手。", script="deliver.py"), "两个角色没带平面图")
 import json
 plan = {"aspect": "16:9", "set": [{"name": "铁桌", "pos": [0, 0], "size": [1.2, 0.6, 0.8]}], "shots": [
-    {"n": 1, "size": "全景", "cam": {"pos": [0, -6], "look": [0, 0]}, "people": {"甲方": {"pos": [-1.2, 0], "face": "乙木"}, "乙木": {"pos": [1.2, 0], "face": "甲方", "pose": "坐"}}},
+    {"n": 1, "size": "全景", "cam": {"pos": [0, -6], "look": [0, 0]}, "people": {"甲方": {"pos": [-1.2, 0], "face": "乙木", "act": "右手按着桌面"}, "乙木": {"pos": [1.2, 0], "face": "甲方", "pose": "坐", "act": "手指抠着桌沿"}}},
     {"n": 2, "size": "近景", "cam": {"on": "甲方", "angle": 40}, "main": "甲方", "people": {"甲方": {}}}]}
 with tempfile.TemporaryDirectory() as t:
     p = os.path.join(t, "plan.json"); json.dump(plan, open(p, "w"))
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as t:
     side = "右" if "[对不上]" not in run("甲方在中间，脸朝右。甲方看向右边画外。", *a, script="deliver.py") else "左"
     other = "左" if side == "右" else "右"
     G2 = f"甲方在中间，脸朝{side}。"
-    o = run(G2 + f"甲方看向{side}边画外。", *a, script="deliver.py"); need("可以交付" in o and "确认他看的" not in o, "平面图：方向对，放行" + o)
+    o = run(G2 + f"甲方收回右手，看向{side}边画外。", *a, script="deliver.py"); need("可以交付" in o and "确认他看的" not in o, "平面图：方向对，放行" + o)
     need("确认他看的是不是" in run(G2 + f"甲方看向{other}边画外。", *a, script="deliver.py"), "平面图：看反了提示")
     need("拍不到乙木" in run(G2 + "乙木低下头。", *a, script="deliver.py"), "平面图：拍不到的人")
     need("拍不到乙木" not in run(G2 + f"{side}边画外传来乙木的声音，低声说：{{没有。}}", *a, script="deliver.py"), "平面图：画外的声音放行")

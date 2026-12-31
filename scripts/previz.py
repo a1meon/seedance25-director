@@ -206,6 +206,9 @@ class Plan:
                 v = [end[name]["pos"][i] - start[name]["pos"][i] for i in (0, 1)]
                 if math.hypot(*v) > 0.3:
                     fr["moves"][name] = v
+            for name, v in fr["start"].items():
+                if v and s.get("only") != [] and not (start[name]["act"] or end[name]["act"] or name in fr["moves"]):
+                    self.issues.append(f"{tag} 画面里有{name}，没写 act：没有戏份的人也要有正在做的事，否则会呆站着；不需要他就收紧景别或换机位")
             self.check_frame(fr)
             self.check_motion(self.frames[-1] if self.frames else None, fr)
             self.frames.append(fr)

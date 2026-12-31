@@ -45,6 +45,9 @@ FULL = [re.compile(p) for p in (
 )]
 # 剧本腔：结论、比喻、程度。模型演不出来，或者演成最典型的样子
 LITERARY = re.compile(r"仿佛|宛如|宛若|犹如|如同|恍若|似的|怒不可遏|气急败坏|歇斯底里|撕心裂肺|痛不欲生|悲痛欲绝|惊慌失措|不可置信|难以置信|五味杂陈|万念俱灰|失魂落魄|悲愤|羞愤|绝望|崩溃|暴怒|震怒|惊恐|惊骇")
+# 看得见的状态和动作。站、坐、听、看、闭嘴、手垂着不算：只写这些，人会定在那里
+LIVE = re.compile(r"走|跑|跳|蹦|爬|蹭|钻|扎进|掉|跌|摔|瘫|塌|拢|掀|合上|出画|哆嗦|激灵|离开|溜达|踱|跟[在上]|紧跟|叼|睁|闭上|蹿|散开|愣|怔|撞|蹬|架|抵|压|勒|掐|砸|捶|挣|拽|拖|扯|冲|推|拉|伸|抬|放下|放[到进回]|转[过身头开向]|回头|扑|退|递|瞥|扫了?|打量|张望|探|眨|吞咽|咽|咬|嚼|吃|喝|抓|擦|拍|指[了着向]|挥|笑|收[紧回拢起]|松开|攥|捏|握|举|提[着起]|捧|端|拿|按|摸|摩挲|缩|吸|喘|呼吸|起伏|动|停[住下在]|说|喊|问|念|唱|哭|翻|写|整理|收拾|低头|低着头|点头|摇头|头[^，。]{0,4}[低偏歪]|偏[过着]|靠[过近上]|前倾|后仰|交谈|碰杯|倒[下在地]|睡|昏|闭着眼|冻住|冻在|定住|僵|搭|插|抱|扶|撑|数|敲|揉|扇|搓|跟着|绕|晃|踩|踢|打|砍|刺|劈|挡|躲|跪|蹲下|坐下|站起|起身|弯腰|俯身|飘|流|落|颤|抖|绷|扬|挑|皱|排队往前|忙")
+EXTRA = re.compile(r"群演|众人|人群|群众|路人|行人|围观的?[\u4e00-\u9fff]{0,2}|宾客|百姓|侍卫|士兵|士卒|保镖|随从|丫鬟|侍女|太监|弟子|村民|学生|同学|同事|店员|服务员|顾客|客人|食客|乘客|护士们|护卫|黑衣人|旁人")
 VOICE = re.compile(r"声|音|说|喊|问|喝|骂|叫|笑(?!意)|唱|念|答|接话|脚步")
 CROWD = "众人 人群 群众 路人 围观者 宾客 宾客们 百姓 侍卫 士兵 同学们 旁人 其他人 所有人 大家".split()
 
@@ -121,6 +124,47 @@ def offscreen(h, body, who, place, a, must, look):
         if c and n not in sents[0]:
             look.append(f"{tag} 写到了“{n}”，构图句里没有：拍不到就删掉，拍得到就写明在哪边")
             break
+
+
+def idle(h, body, who, a, must, look):
+    """画面里的每个人都要有状态；只写了位置、闭嘴、听着、看着的，成片里会呆住。"""
+    tag, seg = f"镜头{h.group(1)}", re.sub(r"\{.*?\}", "{}", body[len(h.group(0)):], flags=re.S)
+    if "控位镜头" in h.group(0) or "控位镜头" in seg:
+        return
+    seg = re.sub(r"（[^）\n]*）", "", seg)
+    names, own, now, here = sorted(who, key=len, reverse=True), {}, None, set()
+    name = re.compile("|".join(map(re.escape, names))) if names else re.compile(r"(?!)")
+    extras, crowd = "", False
+    for k, sent in enumerate(x for x in re.split(r"[。；\n]", seg) if x.strip()):
+        if k == 0:
+            here |= {n for c in re.split(r"[，：]", sent) if re.search(r"[左右](?:半?边|侧)|中间|中央|前景|后景|近处|深处|身后", c)
+                     for n in name.findall(re.sub(r"画外.*|(?:看着?|望着?|盯着?|面?朝|向).*", "", c))}
+        crowd = bool(EXTRA.search(sent)) or crowd and not name.search(sent)      # 后面没提别人的句子还在说群演
+        if crowd:
+            extras += sent + "。"
+        for c in re.split(r"[，：]", sent):
+            at = [] if "画外" in c and VOICE.search(c) else name.findall(c)
+            if re.search(r"[两三四几]人|他们|她们|众人|所有人|彼此", c) and not at:
+                at = list(own)
+            elif at and re.fullmatch(r"\s*(?:同时|随后|接着|这时|只有|而)?(?:[^，]*[是有])?(?:主体)?", c[:c.index(at[0])]):
+                now = at[0]                                     # 小句的主语；“看着某某”里的某某不算
+                here.add(now)
+            elif now and now not in at:
+                at = [now, *at]
+            for n in at or [now] * bool(now):
+                own[n] = own.get(n, "") + "，" + c
+        if not name.search(sent) and not re.match(r"\s*[他她它]", sent):
+            now = now if len(own) == 1 else None
+    for n, t in own.items():
+        if n not in here:                                       # 只是被看、被提到，没写他在画面里
+            continue
+        t = re.sub(r"(?:闭着?[嘴口]|[双两]手(?:自然)?(?:垂|放)在(?:身侧|身体两侧|身前)|被[^，]{0,8}挡住[^，]*|没有[^，]{0,4}挡住[^，]*|露出[^，]*|[背面侧]对镜头|(?:视线|目光|眼睛)?(?:看|望|盯)(?:着|向)[^，]*)", "", t)
+        # 动词列不全：写了身体哪个部位在做什么，也算有状态
+        if not LIVE.search(t) and not re.search(r"(?:手|指|(?<!镜)头|肩膀?|嘴角|视线|目光|眼睛|下巴|腿|脚|膝盖?|腰)[^，]{0,3}(?!以上|以下|入画|靠近)[^，左右上下中在]{2,}", t):
+            (look if a.wu else must).append(f"{tag} {n}在画面里，只写了位置，没写在做什么，会呆住：给一件手上的事或一个小反应（performance.md 第 8.1 节）；不需要他就收紧景别或换机位。按字面认，已经写了动作的换个常见动词")
+    if extras and not LIVE.search(re.sub(r"被[^，]{0,8}挡住[^，]*", "", extras)):
+        m = EXTRA.search(extras).group(0)
+        (look if a.wu else must).append(f"{tag} “{m}”在画面里没有状态，会呆站着：写成两三种不同的事（“有人……，有人……”）；虚化的写一句整体的走动或忙碌")
 
 
 def section(text, name):
@@ -272,6 +316,7 @@ def main():
     who |= {x for x in re.split(r"[,，、]", a.names) if x.strip()}
     for h, nxt in zip(heads, heads[1:] + [None]):
         offscreen(h, shots[h.start(): nxt.start() if nxt else len(shots)], who, place, a, must, look)
+        idle(h, shots[h.start(): nxt.start() if nxt else len(shots)], who, a, must, look)
 
     # 归属：一句里有两个以上角色时，代词、身体部位、道具、特效要看得出是谁的
     if len(who) > 1:
