@@ -7,6 +7,9 @@
   可选：--duration 30       目标时长，检查台词总量装不装得下
         --script script.txt 用户台词（每行一句，只放台词原文），检查有没有漏字、改字
         --speed 4           语速上限（字/秒），默认 5
+        --keep 通红,青筋    用户在对话里当面要的效果，放行；剧本里写着不算
+        --names 甲,乙       角色名；省略时从【人物与站位】的括注和素材行里认
+        --framed            已用 previz 核对过谁在画面里，这里不再按字面猜
 
 输出两类结果：
   [必须改] 违反硬规则，退出码 1
@@ -27,6 +30,23 @@ CONTEXT = "上一段 上一刻 上一集 上一镜头组 同上 如前 接着上
 INNER = "内心 意识到 感到 仿佛 心里 为了不让".split()
 NEG = re.compile(r"不要|不出现|禁止|避免|没有(?=任何|人|眼泪|流泪|血|吐血|特效|光斑|粒子|水印|畸形|多余|字幕|发光)")
 EDIT_WORDS = "编辑视频 增加 加上 删除 去掉 修改 替换 改成 向前延长 向后延长 延续 续写".split()
+
+
+# 一写就演到顶格的词。剧本里最常见，所以必须改，只有用户当面要才用 --keep 放行
+BODY = r"(?:脸|面色|面颊|颊|耳|脖|颈|眼|眶|鼻|额|皮肤|肤色|嘴|唇|手|胸|身|衣|袖|头发)"
+FULL = [re.compile(p) for p in (
+    r"涨(?:得|的|了)?(?:满脸|脸)?(?:通|发|绯|紫|血)?红|(?:脸|面)[^，。；\n]{0,4}涨(?:得|的|成)[^，。；\n]{0,4}[红紫]|憋(?:得|的)?(?:满脸)?(?:通|发)?红|羞红|面红耳赤|脸红|红晕|潮红|酡红|红(?:了|着)(?:脸|眼|眶)",
+    BODY + r"[^，。；\n]{0,8}(?:通红|发红|泛红|绯红|红透|血红|充血|(?:红|紫|白|青)得)|(?:通红|血红|泛红|发红|绯红)的?" + BODY,
+    r"煞白|惨白|铁青|面无血色|面如死灰|面如土色|脸色(?:一|发|变|瞬间|刷地)?(?:发|变|唰地)?(?:白|青|紫|红|黑)(?!色)",
+    r"青筋|咬牙切齿|目眦|怒目|圆睁|瞪(?:大|圆)|狰狞|(?:五官|面容|脸)[^，。；\n]{0,4}(?:扭曲|皱成)",
+    r"满脸(?!笑)|满嘴|满身|一身(?:是)?(?:血|泥|汗|灰)|满头大汗|大汗淋漓|汗如雨下|泪流满面|泪如雨下",
+    BODY + r"[^，。；\n]{0,6}(?:沾满|布满|糊满)|(?:沾满|布满|糊满)[^，。；\n]{0,8}的?" + BODY,
+    r"眼睛(?:发亮|发光|一亮)|眼里放光|眼前一亮|两眼放光|目光如[炬刀]|(?:眼中|眼里|眼底)[^，。；\n]{0,6}(?:寒光|怒火|冒火|喷火)",
+)]
+# 剧本腔：结论、比喻、程度。模型演不出来，或者演成最典型的样子
+LITERARY = re.compile(r"仿佛|宛如|宛若|犹如|如同|恍若|似的|怒不可遏|气急败坏|歇斯底里|撕心裂肺|痛不欲生|悲痛欲绝|惊慌失措|不可置信|难以置信|五味杂陈|万念俱灰|失魂落魄|悲愤|羞愤|绝望|崩溃|暴怒|震怒|惊恐|惊骇")
+VOICE = re.compile(r"声|音|说|喊|问|喝|骂|叫|笑(?!意)|唱|念|答|接话|脚步")
+CROWD = "众人 人群 群众 路人 围观者 宾客 宾客们 百姓 侍卫 士兵 同学们 旁人 其他人 所有人 大家".split()
 
 
 def safer(words):
@@ -62,6 +82,47 @@ def said(row, lines, token):
     return re.search("".join(f"(?:{re.escape(ch)}|\ue000)" if "\u4e00" <= ch <= "\u9fff" else re.escape(ch) for ch in want), got)
 
 
+def offscreen(h, body, who, place, a, must, look):
+    """画外的人和东西写了名字，模型会把它画进这一镜。只有画外的声音可以写是谁的。"""
+    tag, seg = f"镜头{h.group(1)}", re.sub(r"\{.*?\}", "{}", body[len(h.group(0)):], flags=re.S)
+    parts = [c.strip() for c in re.split(r"[，。；：\n]", seg) if c.strip()]
+    sents = [x for x in re.split(r"[。；\n]", seg) if x.strip()]
+    names = sorted(who, key=len, reverse=True)
+    told = set()
+    for c in parts:
+        m = re.search(r"画外的(?!声|音|一声|那声)([^，。；]{1,8})|(?<!从)画外(" + ("|".join(map(re.escape, names)) or r"\0") + ")", c)
+        if m and not VOICE.search(c[m.start():]):
+            told |= {x for x in names if x in c[m.start():]}
+            must.append(f"{tag} “{c[:20]}”写了画外是谁或是什么，会被画进这一镜：只写方向，如“看向右边画外”")
+            continue
+        m = re.search(r"[^，。；]{1,12}(?:都|仍|还)?(?:在|位于|留在|处于)(?:[左右]边)?(?:画外|画框(?:以?外|[上下左右]方|[左右]边)|镜头外|镜头背后)", c)
+        if m and any(x in m.group(0) for x in names) and any(c in x and "{}" in x for x in re.split(r"[。；\n]", seg)):
+            told |= {x for x in names if x in m.group(0)}
+            look.append(f"{tag} “{c[:20]}”：画外的人说话，写成“画外传来某某的声音，<语气>说：”，不写他的动作和样子")
+        elif m and not VOICE.search(c) and not re.search(r"视线|目光|看|望", c):
+            must.append(f"{tag} “{c[:20]}”写了拍不到的东西，会被画进来：整句删掉")
+    if a.framed or not sents:
+        return
+    # 没有平面图时按字面看：构图句交代了谁，后面就只该写谁
+    seen = set()
+    for k, x in enumerate(sents):
+        if k == 0 or (place.search(x) and not re.search(r"画外", x)) or re.search(r"进入?画面|入画|走进|跑进|冲进|闯进|进来|出现|露出|从[^，。]{0,8}[左右前后上下侧][^，。]{0,8}(?:跑|走|冲|扑|钻|探|伸)", x):
+            seen |= {n for n in names if n in re.sub(r"画外[^，。]*", "", x)}
+    if not seen:
+        return
+    for n in names:
+        if n in seen or n in told:
+            continue
+        c = next((c for c in parts if n in c and not (VOICE.search(c) and "画外" in seg)), None)
+        if c:
+            (look if a.wu else must).append(f"{tag} 构图句里没有{n}，后面却写了“{c[:20]}”，{n}会被画进来：看向他只写方向，他的反应放进拍得到他的镜头；他真在画面里，就在构图句写明在哪边")
+    for n in CROWD:
+        c = next((c for c in parts if n in c and not VOICE.search(c)), None)
+        if c and n not in sents[0]:
+            look.append(f"{tag} 写到了“{n}”，构图句里没有：拍不到就删掉，拍得到就写明在哪边")
+            break
+
+
 def section(text, name):
     m = re.search(rf"【{name}】\n?(.*?)(?=\n【(?:生成目标|参考素材职责|人物与站位|镜头脚本|保持一致)】|\Z)", text, re.S)
     return m.group(1).strip() if m else ""
@@ -74,6 +135,9 @@ def main():
     ap.add_argument("--duration", type=int)
     ap.add_argument("--script")
     ap.add_argument("--speed", type=float, default=5)
+    ap.add_argument("--keep", default="")
+    ap.add_argument("--names", default="")
+    ap.add_argument("--framed", action="store_true")
     a = ap.parse_args()
     t = open(a.prompt, encoding="utf-8").read() if a.prompt else sys.stdin.read()
     must, look = [], []
@@ -203,8 +267,13 @@ def main():
             if m and not re.search(r"[向往朝][^，。\n]{0,6}(?:左|右|上|下)|(?:左|右|上|下)[^，。\n]{0,2}甩|甩(?:向|到|停|出|进|至)|落在", seg):
                 look.append(f"镜头{h.group(1)} 甩镜没写方向和落点：写往哪边甩、甩停时落在谁身上")
 
-    # 归属：一句里有两个以上角色时，代词、身体部位、道具、特效要看得出是谁的
+    # 谁在这一镜里
     who = set(re.findall(r"(?:^|[。；\n])\s*([\u4e00-\u9fffA-Za-z·]{1,8})（", cast)) | set(re.findall(r"@音频\d+为([^的，。\n]{1,8})的音色", refs)) | set(re.findall(r"用于([^的，。\n]{1,8})的五官", refs))
+    who |= {x for x in re.split(r"[,，、]", a.names) if x.strip()}
+    for h, nxt in zip(heads, heads[1:] + [None]):
+        offscreen(h, shots[h.start(): nxt.start() if nxt else len(shots)], who, place, a, must, look)
+
+    # 归属：一句里有两个以上角色时，代词、身体部位、道具、特效要看得出是谁的
     if len(who) > 1:
         name = re.compile("|".join(map(re.escape, sorted(who, key=len, reverse=True))))
         part = re.compile(r"(?:[左右双两]手|手[指腕臂掌]?|[左右双两]?[臂腿脚膝肘肩]|胳膊|额头|头|脸|嘴角|嘴唇|下巴|后背|背|腰|上身|身体|膝盖|视线|目光|眼睛|眼泪|衣[袖领角摆]|袖口|手里|怀里|身上|掌心|指尖|刀|剑|枪|杖|光|火|气浪|波纹|冲击波)(?!头|来|去|是)")
@@ -332,9 +401,26 @@ def main():
         must.append(f"出现模型看不到的指代：{find(CONTEXT, body)}")
     if find(EMPTY, body):
         must.append(f"空词或套话：{find(EMPTY, body)}")
-    hot = find(TRIGGERS, body)
+    keep_words = [x.strip() for x in re.split(r"[,，、]", a.keep) if x.strip()]
+    kept = lambda x: any(k in x or x in k for k in keep_words)
+    blocks = [("镜头" + h.group(1), re.sub(r"\{.*?\}", "", shots[h.start(): nxt.start() if nxt else len(shots)], flags=re.S))
+              for h, nxt in zip(heads, heads[1:] + [None])] + [("【生成目标】", goal), ("【人物与站位】", cast), ("【保持一致】", keep)]
+    full = set()
+    for tag, s in blocks:
+        for c in re.split(r"[，。；：\n]", s):
+            hits = [m.group(0) for p in FULL for m in p.finditer(c)]
+            full |= set(hits)
+            bad = [x for x in hits if not kept(x)]
+            if bad:
+                must.append(f"{tag} “{max(bad, key=len)}”会演到顶格：换成一两个行为。剧本里这样写也要换；只有用户当面要这个效果才加 --keep" + "".join("\n" + x for x in safer([w for w in TRIGGERS + "涨红 青筋 瞪 煞白 满头大汗".split() if any(w in b or b in w for b in bad)])[:2]))
+            elif hits:
+                look.append(f"{tag} 按 --keep 保留了“{hits[0]}”：在提示词外告诉用户，这个词容易演过头")
+        lit = sorted(set(LITERARY.findall(re.sub(r"（[^）\n]*）", "", s))))
+        if lit:
+            look.append(f"{tag} 剧本腔：{lit}，是比喻或结论，不是画面；换成看得见的动作（script-analysis.md 第 0.1 节）")
+    hot = [w for w in find(TRIGGERS, body) if not any(w in f or f in w for f in full)]
     if hot:
-        look.append(f"会被做满的诱因词：{hot}（这一段真要这个效果才保留）" + "".join("\n" + x for x in safer(hot)))
+        look.append(f"会被做满的诱因词：{hot}（剧情转折非要不可才保留，剧本里写着不算理由）" + "".join("\n" + x for x in safer(hot)))
     if find(INNER, body):
         look.append(f"拍不到的词：{find(INNER, body)}")
     neg = NEG.findall("\n".join([goal.split("\n", 1)[-1] if "\n" in goal else "", cast, shots, keep]))

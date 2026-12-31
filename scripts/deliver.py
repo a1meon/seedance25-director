@@ -10,10 +10,12 @@
     越界改动、允许范围内的硬错误会拦下；没点名的镜头有问题只汇总成一行提醒，不要顺手改。
 
 依次做：prompt_diff（有 --old 时）→ prompt_check → previz 核对（有 --plan 时）→ 段与段之间的机位 → 存账本（有 --save 时）。
-其他参数：--speed 语速上限。平面图没变、只改了表演时，不用带 --plan。
+其他参数：--speed 语速上限；--keep 词 用户当面要的效果（见 prompt_check.py）。
+新写一段、画面里有两个以上角色时必须带 --plan；改稿时平面图没变、只改了表演，不用带。
 """
 import argparse
 import difflib
+import itertools
 import json
 import math
 import os
@@ -106,6 +108,7 @@ def main():
     ap.add_argument("--wu", action="store_true")
     ap.add_argument("--script")
     ap.add_argument("--speed")
+    ap.add_argument("--keep")
     ap.add_argument("--save", nargs="?", const="")
     ap.add_argument("--set", dest="patch")
     ap.add_argument("--prev")
@@ -127,14 +130,23 @@ def main():
             a.wu = True
 
     args = [a.prompt] + (["--wu"] if a.wu else [])
-    for k in ("duration", "script", "speed"):
+    if a.plan:
+        plan_names = list(dict.fromkeys(n for s in json.load(open(a.plan, encoding="utf-8"))["shots"] for n in s.get("people", {})))
+        args += ["--framed", "--names", ",".join(plan_names)]
+    for k in ("duration", "script", "speed", "keep"):
         if getattr(a, k):
             args += [f"--{k}", getattr(a, k)]
     _, out = run("prompt_check.py", *args)
     lines = out.strip().split("\n")
     print(lines[0])
     found = [x for x in lines[1:] if x.startswith(("[必须改]", "[请确认]"))]
-    extra = {x: [y for y in lines[lines.index(x) + 1:]] for x in found if x.startswith("[请确认] 会被做满")}
+    extra = {}
+    for x in found:                                     # 每条问题后面缩进的几行是对应的安全写法
+        extra[x] = list(itertools.takewhile(lambda y: y.startswith("    "), lines[lines.index(x) + 1:]))
+    if not a.plan and not a.old:
+        cast = ledger.section(open(a.prompt, encoding="utf-8").read(), "人物与站位")
+        if len(set(re.findall(r"(?:^|[。；\n])\s*([\u4e00-\u9fffA-Za-z·]{1,8})（", cast))) > 1:
+            found.append("[必须改] 有两个以上角色，没带 --plan：没核对每一镜拍得到谁，先做预演（previz#2 #3）")
     if a.plan:
         _, out = run("previz.py", a.plan, "--prompt", a.prompt)
         found += [x.strip() for x in out.split("\n") if x.strip().startswith(("[对不上]", "[请确认]"))]
@@ -192,8 +204,8 @@ def main():
 
     for x in stop + look:
         print(x)
-        if x in extra:
-            print("\n".join(y for y in extra[x] if y.startswith("    ")))
+        if extra.get(x):
+            print("\n".join(extra[x]))
     if kept_old:
         print("[只提醒] 旧版就有、这次没点名的问题，告诉用户，同意再改：" + "；".join(kept_old))
     if other:

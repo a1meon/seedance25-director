@@ -18,7 +18,7 @@ PACKS = {
     "文戏": ["script-analysis#0", "previz#2", "previz#3", "previz#4", "directing#0", "staging#1", "staging#3", "staging#4", "staging#5",
            "performance#0!", "performance#0.1", "performance#0.3", "performance#1", "performance#2", "performance#4", "performance#8",
            "performance#11", "contract#1", "contract#2", "contract#5", "contract#6", "lighting#3"],
-    "武戏": ["action-design#0", "action-design#2", "action-design#3", "action-design#4", "action-design#5", "action-design#10!",
+    "武戏": ["script-analysis#0.1", "action-design#0", "action-design#2", "action-design#3", "action-design#4", "action-design#5", "action-design#10!",
            "action-design#11", "performance#0!", "performance#0.3", "performance#9", "previz#2", "previz#3", "previz#4",
            "staging#1", "staging#3", "staging#4", "staging#5", "contract#2", "contract#5", "contract#6", "lighting#3"],
     "特效": ["vfx-design#1", "vfx-design#3", "vfx-design#4", "vfx-design#6", "vfx-design#7"],

@@ -66,6 +66,9 @@ NOT_PLACE = re.compile(r"(?:朝|向|往|到|从|自|看|望|偏|着)(?:画面)?�
 AWAY = re.compile(r"画外|看向|望向|看着|望着|盯着|朝|走向|走到|退到|随着镜头|进入画面|入画")
 
 
+OFFVOICE = re.compile(r"声|音|说|喊|问|喝|骂|叫|笑(?!意)|唱|念|答|接话|脚步")
+
+
 def side_in(clause, names, at=None):
     """这一小句里的位置词：左 / 右 / 中 / 中左 / 中右。方向（朝右、走到右边）和相对别人的左右（某人左边）不算。"""
     best = None
@@ -178,7 +181,7 @@ class Plan:
                     f = self.facing(c["face"], state[name]["pos"], state)
                     if old and not cut and abs(diff(f, old["face"])) > 45:
                         self.issues.append(f"{tag} {name}的朝向和上一镜结尾差 {abs(diff(f, old['face'])):.0f} 度：上一镜补转身（face_to），或改回原朝向")
-                    state[name]["face"] = f
+                    state[name]["face"], state[name]["at"] = f, c["face"]
                 elif "face" not in state[name]:
                     sys.exit(f"{tag} 里“{name}”第一次出现，要写 face")
             start = {k: dict(v) for k, v in state.items()}
@@ -191,10 +194,10 @@ class Plan:
                 if "move_to" in c:
                     st["pos"] = list(self.point(c["move_to"], start))
                     if "face_to" not in c and math.dist(src, st["pos"]) > 0.3:
-                        st["face"] = angle_to(src, st["pos"])
+                        st["face"], st["at"] = angle_to(src, st["pos"]), None
             for name, c in changes.items():
                 if "face_to" in c:
-                    state[name]["face"] = self.facing(c["face_to"], state[name]["pos"], state)
+                    state[name]["face"], state[name]["at"] = self.facing(c["face_to"], state[name]["pos"], state), c["face_to"]
             end = {k: dict(v) for k, v in state.items()}
             cam = self.camera(s, start)
             cam["img"], cam["gap"] = self.image(s, cam)
@@ -500,6 +503,29 @@ class Plan:
             if flow:
                 print("  运动：" + "；".join(flow))
 
+    def names_in(self, name, clause):
+        """这一小句提到了 name，而不是名字里包含它的另一个人。"""
+        for o in self.names:
+            if o != name and name in o:
+                clause = clause.replace(o, "")
+        return name in clause
+
+    def check_gaze(self, n, name, fr, clauses):
+        """“看向右边画外”没写名字，按平面图里他面朝谁来核对方向。"""
+        at, who = fr["endpos"][name].get("at") or fr["pos"][name].get("at"), None
+        if not isinstance(at, str) or fr["pos"][name].get("at") != at:
+            return                                      # 朝向是角度，或这一镜里转了头，不猜
+        for c in clauses:
+            who = next((o for o in self.names if self.names_in(o, c)), who)
+            m = re.search(r"(?:看|望|盯)[^，]{0,4}([左右])边?画外", c)
+            if not m or who not in (None, name):
+                continue
+            seen = self.extent(fr["cam"], self.set[at]) if at in self.set else fr["start"].get(at)
+            pos = self.set[at]["pos"] if at in self.set else fr["pos"][at]["pos"]
+            d = self.across(fr["cam"], [pos[i] - fr["pos"][name]["pos"][i] for i in (0, 1)])
+            if not seen and d and d != m.group(1):
+                self.notes.append(f"镜头{n} 提示词写{name}看向{m.group(1)}边画外，按机位{at}在{d}边：确认他看的是不是{at}")
+
     def check_prompt(self, text):
         part = text.split("【镜头脚本】")[-1].split("【保持一致】")[0]
         heads = list(re.finditer(r"^镜头\s*(\d+)\s*｜.*$", part, re.M))
@@ -526,7 +552,7 @@ class Plan:
                     if not any(shown(w, c) for w in words):
                         continue
                     if box is None:
-                        self.issues.append(f"镜头{n} 提示词把{o['name']}写进了画面（“{c.strip()}”），按机位它{self.hidden(fr['cam'], o)}，拍不到：删掉，或改机位；人物要看它就写“看向某边画外”")
+                        self.issues.append(f"镜头{n} 提示词把{o['name']}写进了画面（“{c.strip()}”），按机位它{self.hidden(fr['cam'], o)}，拍不到：删掉，或改机位；人物要看它只写“看向某边画外”，不写名字")
                         break
                     word = next(w for w in words if w in c)
                     said = side_in(c, self.names, c.index(word))
@@ -556,9 +582,11 @@ class Plan:
                     self.notes.append(f"镜头{n} {name}开始时在画外、后来才入画，提示词没写从哪边进来")
             for name, v in ({} if s.get("only") == [] else fr["start"]).items():   # 物件镜头不核对人物站位
                 if not v:
-                    if not fr["end"].get(name) and any(shown(name, c) for c in parts):
-                        self.issues.append(f"镜头{n} 提示词把{name}写进了画面，按机位拍不到这个人")
+                    c = None if fr["end"].get(name) else next((c for c in parts if self.names_in(name, c) and not (OFFVOICE.search(c) and "画外" in body)), None)
+                    if c:
+                        self.issues.append(f"镜头{n} 按机位拍不到{name}，提示词写了“{c.strip()[:20]}”，会被画进来：看向他只写方向（“看向右边画外”），他的反应放进拍得到他的镜头")
                     continue
+                self.check_gaze(n, name, fr, clauses)
                 back = False
                 for i, c in enumerate(clauses):
                     if name not in c:
