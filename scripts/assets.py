@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""在 NAS 或本地的项目资产目录里找角色、场景、道具、音色素材。素材只读；mark 只往资产索引里记场次。
+"""在 NAS 或本地的项目资产目录里找角色、场景、道具、音色素材。只读，不改任何文件。
 
   python3 assets.py root                       看已登记的资产根目录
   python3 assets.py root add 目录 / root remove 目录
@@ -10,8 +10,6 @@
                                                按名字找；冒号后面是造型或视角的关键词
                                                --ep 1-2 或 --ep 第3集：★ 写明用在这一场，☆ 同一集别的场
                                                --all 连旧版本也列
-  python3 assets.py mark 剧名 1-2 文件...        记下这些素材用在 1-2 这一场，只加不减。文件写 find 列出的路径
-                                               整集一次记：mark 剧名 场次.json，内容是 {"1-1": ["文件", …], …}
   python3 assets.py scripts 剧名                项目文件夹里的剧本文件
   python3 assets.py check 文件...               只查文件合不合 Seedance 的素材限制
 
@@ -26,7 +24,6 @@ import struct
 import sys
 import time
 import unicodedata
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 CONFIG = os.environ.get("SEEDANCE_ASSETS_CONFIG") or os.path.join(os.path.expanduser("~"), ".seedance25-director", "assets.json")
@@ -37,7 +34,7 @@ SKIP = re.compile(r"^[.~$@#]|缓存|^resources$|剧本", re.I)
 DATED = re.compile(r"\d{6,8}[_\- ]")
 # 类别里只用来分堆的文件夹，不是资产名
 SORTING = re.compile(r"(?:通用|其他|其它|未分类|新建文件夹.*)|.*(?:角色|人物|场景|道具)(?:资产|图)?")
-INDEX, DEPTH = "资产索引.json", 4
+INDEX, LIST, DEPTH = "资产索引.json", "资产清单.json", 4
 # 官方上限是 6000，但正好 6000 的图有时传不上去，所以按 5999 算
 MAX_SIDE, MIN_SIDE, MAX_BYTES = 5999, 300, 30_000_000
 
@@ -232,8 +229,22 @@ def texts(v):
     return [str(x) for x in v if isinstance(x, (str, int))] if isinstance(v, list) else [str(v)] if v and isinstance(v, (str, int)) else []
 
 
+def numbered(rel, rows):
+    """只用编号命名的图（C01-V2.png）：按清单里的编号认出是谁。编号有重复就不认。"""
+    m = re.match(r"([A-Z]\d{2,3}(?:-V\d+)?)(?![A-Za-z\d])", os.path.basename(nfc(rel)), re.I)
+    if not m:
+        return {}
+    n = m.group(1).upper()
+    own = [x for x in rows if x.get("id") == n or "-V" not in n and str(x.get("id")).split("-V")[0] == n]
+    kinds = {"role": "角色", "scene": "场景", "prop": "道具"}
+    if len(own) != 1 or not isinstance(own[0].get("name"), str) or own[0].get("kind") not in kinds:
+        return {}
+    return {"kind": kinds[own[0]["kind"]], "name": own[0]["name"], "variant": str(own[0].get("look") or "")}
+
+
 def scan(p):
-    notes = {}
+    notes, rows = {}, load(os.path.join(p["home"], LIST)).get("assets")
+    rows = [x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else []
     for it in p["old"].get("items") or []:
         if isinstance(it, dict) and isinstance(it.get("target"), str):
             notes[nfc(it["target"])] = {"usage": texts(it.get("usage_note")), "note": it.get("note") or ""}
@@ -250,6 +261,8 @@ def scan(p):
             full = os.path.join(d, f)
             rel = os.path.relpath(full, p["home"]).replace(os.sep, "/")
             a = describe(rel)
+            if rows and a["kind"] != "音色":
+                a.update(numbered(rel, rows))
             extra = notes.get(nfc(rel), {})
             a.update(path=full, rel=rel, status=extra.get("status") or "", note=str(extra.get("note") or ""),
                      usage=texts(extra.get("usage")))
@@ -423,6 +436,17 @@ def match(items, term):
     return exact, near
 
 
+def wanted(home, term):
+    """资产清单.json 里叫这个名字的：剧本要它用在第几集第几场。清单由提取资产时写下，可以没有。"""
+    q, out = key(re.sub("：", ":", term).partition(":")[0]), []
+    rows = load(os.path.join(home, LIST)).get("assets")
+    for x in rows if isinstance(rows, list) else []:
+        if isinstance(x, dict) and q and q in [key(n) for n in [x.get("name"), *texts(x.get("aliases"))] if isinstance(n, str)]:
+            look = x.get("look") if isinstance(x.get("look"), str) else ""
+            out.append({"name": x["name"], "look": look, "usage": texts(x.get("usage"))})
+    return out
+
+
 def line(a, ep):
     size, bad = limits(a["path"])
     bits = [a["kind"], a["name"] + (f"｜{a['variant']}" if a["variant"] else "｜默认"), size]
@@ -443,7 +467,13 @@ def cmd_find(o):
     for term in o.terms:
         exact, near = match(items, term)
         exact.sort(key=lambda x: (-used_in(x, o.ep) if o.ep else 0, [k for k, _ in KINDS].index(x["kind"]) if x["kind"] != "未分类" else 9, x["rel"]))
+        plan = wanted(p["home"], term)
+        if not exact and plan and key(plan[0]["name"]) != key(term.replace("：", ":").split(":")[0]):
+            exact, near = match(items, plan[0]["name"])
         print(f"\n## {term}（{len(exact)}）")
+        for x in plan:
+            star = ("", "☆ ", "★ ")[used_in(x, o.ep) if o.ep else 0]
+            print(f"{star}清单　{x['name']}" + (f"｜{x['look']}" if x["look"] else "") + f"　用于 {' '.join(x['usage']) or '没写'}")
         for a in exact:
             print(line(a, o.ep))
         if not exact:
@@ -483,86 +513,6 @@ def cmd_list(o):
     overview(items)
     if not items:
         print("还没有资产")
-    return 0
-
-
-def update_index(home, change, wait=15):
-    """和轻图共用一把锁，两边同时写也不会互相盖掉。索引坏了就不写。"""
-    path, guard = os.path.join(home, INDEX), os.path.join(home, ".资产索引.qingtu-lock")
-    until = time.time() + wait
-    while True:
-        try:
-            os.close(os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            break
-        except FileExistsError:
-            if time.time() > until:  # 别的电脑中途断开留下的
-                try:
-                    os.remove(guard)
-                except OSError:
-                    pass
-            else:
-                time.sleep(0.12)
-    tmp = os.path.join(home, f".{uuid.uuid4()}.qingtu-tmp")
-    try:
-        data = {}
-        if os.path.exists(path):
-            try:
-                with open(path, encoding="utf-8-sig") as f:
-                    data = json.load(f)
-            except ValueError:
-                data = None
-            if not isinstance(data, dict):
-                sys.exit(f"{path} 读不了，没有记场次")
-        data.setdefault("schema", 1)
-        if not isinstance(data.get("files"), dict):
-            data["files"] = {}
-        change(data["files"])
-        data["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
-            f.write("\n")
-        os.replace(tmp, path)
-    finally:
-        for f in (tmp, guard):
-            try:
-                os.remove(f)
-            except OSError:
-                pass
-
-
-def cmd_mark(o):
-    if o.ep.lower().endswith(".json"):
-        plan = load(o.ep)
-        if not plan or not all(isinstance(v, list) for v in plan.values()):
-            sys.exit('场次文件要写成 {"1-1": ["文件", …], …}')
-    elif o.files:
-        plan = {o.ep: o.files}
-    else:
-        sys.exit("要写用了哪些文件")
-    p = pick(o.project)
-    have = {nfc(a["rel"]): a for a in scan(p)}
-    todo, asked = {}, 0
-    for ep, files in plan.items():
-        marks = [x for x in re.split(r"[,，、\s]+", ep) if x]
-        if not marks or not all(re.fullmatch(r"\d{1,3}[-－–]\d{1,3}|第?\d{1,3}集", x) for x in marks):
-            sys.exit(f"场次写成 1-2，或 第3集，不能是「{ep}」。什么都没记")
-        for f in files:
-            rel = nfc(os.path.relpath(f, p["home"]).replace(os.sep, "/") if os.path.isabs(f) else f)
-            if rel not in have:
-                sys.exit(f"资产目录里没有 {f}。什么都没记")
-            asked += 1
-            new = [m for m in marks if m not in have[rel]["usage"] and m not in todo.get(rel, [])]
-            if new:
-                todo.setdefault(rel, []).extend(new)
-    if todo:
-        def change(files):
-            for rel, new in todo.items():
-                k = next((x for x in files if nfc(x) == rel), rel)
-                it = files[k] if isinstance(files.get(k), dict) else {}
-                now = texts(it["usage"]) if "usage" in it else have[rel]["usage"]
-                files[k] = {**it, "usage": now + [m for m in new if m not in now]}
-        update_index(p["home"], change)
-    print(f"给 {len(todo)} 个素材记了场次" if todo else f"这 {asked} 个素材之前都记过了")
     return 0
 
 
@@ -645,11 +595,6 @@ def main():
     c.add_argument("--ep", default="")
     c.add_argument("--all", action="store_true")
     c.set_defaults(run=cmd_find)
-    c = sub.add_parser("mark")
-    c.add_argument("project")
-    c.add_argument("ep")
-    c.add_argument("files", nargs="*")
-    c.set_defaults(run=cmd_mark)
     c = sub.add_parser("scripts")
     c.add_argument("project")
     c.set_defaults(run=cmd_scripts)

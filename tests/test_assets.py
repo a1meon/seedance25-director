@@ -142,35 +142,23 @@ class Case(unittest.TestCase):
         self.index({name: {"note": "开场"}})
         self.assertIn("开场", self.run_("find", "长街", "ガガ"))
 
-    def test_mark_adds_scenes_and_keeps_the_rest(self):
-        role, room = "01_角色资产/沈知微/沈知微_礼服_v001.png", "02_场景资产/婚房/婚房_正视图（夜）_v001.png"
-        with open(os.path.join(self.home, "导出清单.json"), "w", encoding="utf-8") as f:
-            json.dump({"snapshot": {"items": [{"target": room, "usage_note": "2-1前序"}]}}, f, ensure_ascii=False)
-        self.index({role: {"usage": ["1-1"], "note": "开场", "custom": 1}}, name="长街灯火")
-        self.assertIn("2 个素材", self.run_("mark", "长街", "1-2", role, os.path.join(self.home, *room.split("/"))))
-        with open(os.path.join(self.home, "资产索引.json"), encoding="utf-8") as f:
-            data = json.load(f)
-        self.assertEqual(data["files"][role], {"usage": ["1-1", "1-2"], "note": "开场", "custom": 1})
-        self.assertEqual(data["files"][room]["usage"], ["2-1前序", "1-2"])
-        self.assertEqual(data["project"]["name"], "长街灯火")
-        self.assertIn("之前都记过", self.run_("mark", "长街", "1-2", role))
-        for bad in (("开头", role), ("1-3", "没有.png"), ("1-3",)):
-            self.run_("mark", "长街", *bad)
-            self.assertNotEqual(self.code, 0)
-        plan = os.path.join(self.root, "p.json")
-        with open(plan, "w", encoding="utf-8") as f:
-            json.dump({"1-3": [role], "第2集": [role, room]}, f, ensure_ascii=False)
-        self.run_("mark", "长街", plan)
-        self.assertIn("用于 1-1 1-2 1-3 第2集", self.run_("find", "长街", "沈知微"))
-        self.assertEqual([x for x in os.listdir(self.home) if x.startswith(".")], [])
-
-    def test_mark_never_overwrites_a_broken_index(self):
-        path = os.path.join(self.home, "资产索引.json")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("{half")
-        self.assertIn("没有记场次", self.run_("mark", "长街", "1-2", "01_角色资产/沈知微/沈知微_礼服_v001.png"))
-        with open(path, encoding="utf-8") as f:
-            self.assertEqual(f.read(), "{half")
+    def test_list_tells_what_each_scene_needs(self):
+        with open(os.path.join(self.home, "资产清单.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "assets": [{"kind": "role", "name": "沈知微", "aliases": ["沈总监"], "look": "礼服版", "usage": ["1-3"]},
+                                                {"kind": "role", "name": "沈知微", "look": "睡裙版", "usage": ["1-5"], "id": "C01-V2"},
+                                                {"kind": "prop", "name": "铜钥匙", "usage": ["1-1", "2-4"]}, 7]}, f, ensure_ascii=False)
+        self.a("01_角色资产/C01-V2.png")
+        self.assertIn("沈知微｜睡裙版　1000×1000", self.run_("find", "长街", "沈知微"))
+        before = sorted(os.listdir(self.home))
+        out = self.run_("find", "长街", "沈总监", "铜钥匙", "--ep", "1-3")
+        self.assertIn("★ 清单　沈知微｜礼服版　用于 1-3", out)
+        self.assertIn("沈知微_礼服_v001.png", out)
+        self.assertIn("☆ 清单　铜钥匙　用于 1-1 2-4\n没找到", out)
+        self.assertEqual(sorted(os.listdir(self.home)), before)
+        for bad in ("[]", '{"assets":3}', "{坏"):
+            with open(os.path.join(self.home, "资产清单.json"), "w", encoding="utf-8") as f:
+                f.write(bad)
+            self.assertIn("沈知微_礼服", self.run_("find", "长街", "沈知微"))
 
     def test_deep_projects_episodes_and_scripts(self):
         deep = os.path.join(self.root, "nas", "账号组", "甲账号", "海边一日")
@@ -226,10 +214,10 @@ class Case(unittest.TestCase):
             f.truncate(30_000_000)
         self.assertTrue(assets.limits(p)[1])
 
-    def test_rules_pack_covers_finding_marking_and_offline(self):
+    def test_rules_pack_covers_finding_scenes_and_offline(self):
         out = subprocess.run([sys.executable, os.path.join(os.path.dirname(assets.__file__), "ref.py"), "资产"],
                              capture_output=True, encoding="utf-8").stdout
-        for title in ("什么时候找", "怎么找", "怎么选", "写进提示词和交付", "自动记场次", "连不上、没登记"):
+        for title in ("什么时候找", "怎么找", "怎么选", "写进提示词和交付", "场次从哪来", "连不上、没登记"):
             self.assertRegex(out, rf"## \d\. {title}")
 
     def test_audio_length(self):
